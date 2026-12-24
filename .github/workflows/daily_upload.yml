@@ -30,6 +30,10 @@ jobs:
     permissions:
       contents: write
 
+concurrency:
+  group: autovideo-daily
+  cancel-in-progress: false
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -103,7 +107,7 @@ jobs:
           git config user.name "AutoVideo Bot"
           git config user.email "autovideo-bot@users.noreply.github.com"
           git add data/recent_videos.json
-          git diff --cached --quiet || (git commit -m "Update recent_videos.json after cloud run" && git push)
+          git diff --cached --quiet || (git commit -m "Update recent_videos.json after cloud run" && git pull --rebase origin main && git push)
 
       - name: Upload run logs & thumbnails
         if: always()
