@@ -24,13 +24,49 @@
     "url": "https://www.instagram.com/ran_n200457?knvt=MXV4Z3RkZm56Z2RxMA==",
     "identifier": "ran_n200457",
     "verified": true,
+    "schedule_time": "04:30",
+    "daily_quota": 3
+  },
+  "x": {
+    "url": "",
+    "identifier": "",
+    "verified": false,
     "schedule_time": "07:30",
     "daily_quota": 3
   },
-  "x": { "url": "", "identifier": "", "verified": false, "schedule_time": "07:30", "daily_quota": 3 },
-  "threads": { "url": "", "identifier": "", "verified": false, "schedule_time": "07:30", "daily_quota": 3 },
-  "linkedin": { "url": "", "identifier": "", "verified": false, "schedule_time": "07:30", "daily_quota": 1 },
-  "tiktok": { "url": "", "identifier": "", "verified": false, "schedule_time": "07:30", "daily_quota": 3 },
-  "snapchat": { "url": "", "identifier": "", "verified": false, "schedule_time": "07:30", "daily_quota": 2 },
-  "pinterest": { "url": "", "identifier": "", "verified": false, "schedule_time": "07:30", "daily_quota": 2 }
+  "threads": {
+    "url": "",
+    "identifier": "",
+    "verified": false,
+    "schedule_time": "07:30",
+    "daily_quota": 3
+  },
+  "linkedin": {
+    "url": "",
+    "identifier": "",
+    "verified": false,
+    "schedule_time": "07:30",
+    "daily_quota": 1
+  },
+  "tiktok": {
+    "url": "",
+    "identifier": "",
+    "verified": false,
+    "schedule_time": "07:30",
+    "daily_quota": 3
+  },
+  "snapchat": {
+    "url": "",
+    "identifier": "",
+    "verified": false,
+    "schedule_time": "07:30",
+    "daily_quota": 2
+  },
+  "pinterest": {
+    "url": "",
+    "identifier": "",
+    "verified": false,
+    "schedule_time": "07:30",
+    "daily_quota": 2
+  }
 }
