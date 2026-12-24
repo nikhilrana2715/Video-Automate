@@ -57,6 +57,58 @@ def record_topic(history_file: Path, topic: str, platform: str) -> None:
     history_file.write_text(json.dumps(items[-200:], indent=2), encoding="utf-8")
 
 
+PLATFORM_TOPIC_POOLS = {
+    "youtube": [
+        "Top 5 AI Tools Changing Daily Life in 2026",
+        "Space Discoveries Beyond Our Solar System Explained",
+        "How Quantum Computers Will Change Internet Security",
+        "Future of Humanoid Robots in Everyday Homes",
+        "Electric vs Hydrogen Cars: Which Wins in 2027",
+        "Ancient Engineering Mysteries Science Just Solved",
+    ],
+    "kick": [
+        "Unsolved Deep Ocean Mysteries That Shocked Scientists",
+        "How Pro Gamers & Streamers Optimize 24/7 Setup",
+        "The Untold Story Behind Viral Internet Legends",
+        "5-Min Deep Dive: Future of Virtual Reality & Gaming",
+        "Hidden History Secrets That Changed the Modern World",
+    ],
+    "instagram": [
+        "3 Hidden Smartphone Settings That Double Your Speed",
+        "Daily Productivity Habits of Top Creators",
+        "Mind-Blowing Psychology Facts About Human Focus",
+    ],
+}
+
+
+def fetch_topic_for_platform(platform: str, history_file: Path | None = None, used_in_run: set[str] | None = None) -> str:
+    """Return a unique topic tailored specifically to the given platform."""
+    today_key = datetime.now().strftime("%Y-%m-%d")
+    recent = _load_recent_topics(history_file) if history_file else set()
+    used = used_in_run if used_in_run is not None else set()
+
+    if platform == "facebook" and today_key in AUTOMATION_JOURNEY_DEC_25_31:
+        candidate = AUTOMATION_JOURNEY_DEC_25_31[today_key]
+        if candidate.lower() not in used:
+            used.add(candidate.lower())
+            return candidate
+        for t in AUTOMATION_JOURNEY_DEC_25_31.values():
+            if t.lower() not in used:
+                used.add(t.lower())
+                return t
+
+    pool = PLATFORM_TOPIC_POOLS.get(platform, FALLBACK_TOPICS)
+    for t in pool:
+        if t.lower() not in recent and t.lower() not in used:
+            used.add(t.lower())
+            return t
+    for t in pool:
+        if t.lower() not in used:
+            used.add(t.lower())
+            return t
+    return pool[0]
+
+
 def fetch_trending_topics(count: int = 12, history_file: Path | None = None, geos: tuple[str, ...] = ("IN", "US")) -> List[str]:
     """Fetch trending topics from Google Trends RSS, prioritizing the Dec 25-31 Automation Journey series."""
     today_key = datetime.now().strftime("%Y-%m-%d")

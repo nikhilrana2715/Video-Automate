@@ -10,7 +10,7 @@ from typing import List, Tuple
 from src.config import Settings, get_settings
 from src.metadata import TargetFormat, generate_video_plan
 from src.publishers import publish_facebook_reel, publish_kick_rtmp, publish_youtube
-from src.trends import fetch_trending_topics, record_topic
+from src.trends import fetch_topic_for_platform, record_topic
 from src.video_builder import build_video_assets
 
 
@@ -100,17 +100,22 @@ def run_pipeline(
 
     jobs = build_daily_jobs(settings, single_test=single_test, platforms=platforms)
     history_file = settings.logs_dir / "history.json"
-    topics = fetch_trending_topics(count=len(jobs), history_file=history_file)
+    used_in_run: set[str] = set()
 
     run_dir = settings.output_dir / datetime.now().strftime("%Y-%m-%d_%H%M%S")
     run_dir.mkdir(parents=True, exist_ok=True)
 
     logger.info("Starting pipeline (dry_run=%s, jobs=%d)", settings.dry_run, len(jobs))
 
-    for idx, ((platform, fmt), topic) in enumerate(zip(jobs, topics), start=1):
+    for idx, (platform, fmt) in enumerate(jobs, start=1):
+        topic = fetch_topic_for_platform(platform, history_file=history_file, used_in_run=used_in_run)
         job_dir = run_dir / f"{idx:02d}_{platform}_{fmt}"
         logger.info("[%d/%d] Processing %s (%s) — Topic: %s", idx, len(jobs), platform, fmt, topic)
         try:
+            if platform == "facebook" and not settings.dry_run and not settings.facebook_page_access_token:
+                logger.warning("Skipping live Facebook upload: FACEBOOK_PAGE_ACCESS_TOKEN not configured yet.")
+                continue
+
             plan = generate_video_plan(topic, fmt, gemini_api_key=settings.gemini_api_key)
             assets = build_video_assets(plan, settings, job_dir)
 
