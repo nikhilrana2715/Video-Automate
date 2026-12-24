@@ -30,11 +30,18 @@ async function installPWA() {
 
 function setTheme(mode) {
   document.documentElement.setAttribute("data-theme", mode);
+  document.body.setAttribute("data-theme", mode);
   localStorage.setItem("app_theme", mode);
   const meta = document.getElementById("themeColorMeta");
   if (meta) meta.setAttribute("content", mode === "light" ? "#faf7f2" : "#0b0a09");
   const lbl = document.getElementById("themeLabel");
   if (lbl) lbl.textContent = mode === "light" ? "Light Mode" : "Dark Mode";
+  const dBtn = document.getElementById("btnDarkTheme");
+  const lBtn = document.getElementById("btnLightTheme");
+  if (dBtn && lBtn) {
+    dBtn.classList.toggle("active-theme", mode === "dark");
+    lBtn.classList.toggle("active-theme", mode === "light");
+  }
 }
 
 function switchTab(tabName, btn) {
