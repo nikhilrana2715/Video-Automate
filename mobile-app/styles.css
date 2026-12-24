@@ -138,15 +138,9 @@ body {
   border-radius: 10px;
   display: grid;
   place-items: center;
-  font-weight: 800;
-  font-size: 0.92rem;
-  color: #fff;
   flex-shrink: 0;
 }
-.yt-bg { background: linear-gradient(135deg, #dc2626, #991b1b); }
-.kick-bg { background: linear-gradient(135deg, #22c55e, #15803d); color: #052e16; }
-.fb-bg { background: linear-gradient(135deg, #d4a373, #9c6644); color: #0b0a09; }
-.ig-bg { background: linear-gradient(135deg, #e11d48, #d97706); }
+.plat-icon svg { width: 20px; height: 20px; }
 
 .platform-card strong { display: block; font-size: 0.98rem; margin-bottom: 2px; }
 .platform-card span { font-size: 0.75rem; color: var(--muted); }

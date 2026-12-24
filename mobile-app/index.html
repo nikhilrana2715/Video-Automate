@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=9" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="manifest" href="manifest.json?v=10" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -30,147 +30,77 @@
     </button>
 
     <main class="content">
-      <!-- Tab 1: Channels (Main Page: YouTube, Kick, Facebook) -->
+      <!-- Tab 1: Channels (Dynamically shows all verified platforms) -->
       <section id="tab-home" class="tab-panel active">
         <div class="card">
           <div class="card-head">
-            <h2>Connected Channels</h2>
+            <h2>Active Channels</h2>
             <span id="scheduleStateBadge" class="live-dot">ACTIVE (Daily)</span>
           </div>
-          <p class="hint">Tap any channel to preview scheduled videos, watch uploads, or customize its AI content via chat.</p>
-
-          <div class="platform-list">
-            <button class="platform-card" onclick="openPlatform('youtube')">
-              <div class="plat-left">
-                <div class="plat-icon yt-bg">▶</div>
-                <div>
-                  <strong>YouTube</strong>
-                  <span id="homeYtLabel">@ran_n_vlogs • 6/day (3 Long + 3 Shorts)</span>
-                </div>
-              </div>
-              <span class="arrow">Open &rarr;</span>
-            </button>
-
-            <button class="platform-card" onclick="openPlatform('kick')">
-              <div class="plat-left">
-                <div class="plat-icon kick-bg">K</div>
-                <div>
-                  <strong>Kick</strong>
-                  <span id="homeKickLabel">ran-n-vlogs • 3/day (5m RTMP VOD)</span>
-                </div>
-              </div>
-              <span class="arrow">Open &rarr;</span>
-            </button>
-
-            <button class="platform-card" onclick="openPlatform('facebook')">
-              <div class="plat-left">
-                <div class="plat-icon fb-bg">f</div>
-                <div>
-                  <strong>Facebook</strong>
-                  <span id="homeFbLabel">ID 61584250497585 • 3 Reels/day</span>
-                </div>
-              </div>
-              <span class="arrow">Open &rarr;</span>
-            </button>
-          </div>
+          <p class="hint">Verified platforms from Media appear here automatically. Tap any channel to review videos or chat with AI.</p>
+          <div id="homeChannelsList" class="platform-list"></div>
         </div>
 
         <div class="card" style="margin-top: 12px;">
           <div class="card-head">
-            <h2>Daily 7:30 AM IST Automation</h2>
+            <h2>Daily Automation</h2>
           </div>
           <div class="toggle-row">
-            <button class="btn-chip" onclick="setWorkflowState(true)">Resume Daily 7:30 AM</button>
-            <button class="btn-chip btn-danger" onclick="setWorkflowState(false)">Pause Daily 7:30 AM</button>
+            <button class="btn-chip" onclick="setWorkflowState(true)">Resume Daily</button>
+            <button class="btn-chip btn-danger" onclick="setWorkflowState(false)">Pause Daily</button>
           </div>
           <div class="btn-stack" style="margin-top: 4px;">
             <button class="btn btn-primary" onclick="triggerRun(true, false)">
               <span>Run 1-Video Demo (Live)</span>
-              <small>All Channels</small>
+              <small>All Active Channels</small>
             </button>
             <button class="btn btn-accent" onclick="triggerRun(false, false)">
               <span>Run Full Daily Batch</span>
-              <small>12 Videos</small>
+              <small>Scheduled Queue</small>
             </button>
           </div>
           <div id="actionStatus" class="status-msg"></div>
         </div>
       </section>
 
-      <!-- Tab 2: Media (YouTube, Kick, Facebook, Instagram — Paste ID/Link, Verify & Generate) -->
+      <!-- Tab 2: Media (All 10 Social Platforms) -->
       <section id="tab-media" class="tab-panel">
         <div class="card">
           <div class="card-head">
-            <h2>Media &amp; Target Accounts</h2>
-            <span class="badge-soft">4 Platforms</span>
+            <h2>All Social Platforms</h2>
+            <span class="badge-soft">10 Platforms</span>
           </div>
-          <p class="hint">Select a platform to paste a channel link or user ID, verify it, and switch your upload target anytime.</p>
-
-          <div class="platform-list">
-            <button class="platform-card" onclick="openMediaTarget('youtube')">
-              <div class="plat-left">
-                <div class="plat-icon yt-bg">▶</div>
-                <div>
-                  <strong>YouTube</strong>
-                  <span id="mediaYtSub">Target: @ran_n_vlogs</span>
-                </div>
-              </div>
-              <span class="arrow">Configure &rarr;</span>
-            </button>
-
-            <button class="platform-card" onclick="openMediaTarget('kick')">
-              <div class="plat-left">
-                <div class="plat-icon kick-bg">K</div>
-                <div>
-                  <strong>Kick</strong>
-                  <span id="mediaKickSub">Target: ran-n-vlogs</span>
-                </div>
-              </div>
-              <span class="arrow">Configure &rarr;</span>
-            </button>
-
-            <button class="platform-card" onclick="openMediaTarget('facebook')">
-              <div class="plat-left">
-                <div class="plat-icon fb-bg">f</div>
-                <div>
-                  <strong>Facebook</strong>
-                  <span id="mediaFbSub">Target: 61584250497585</span>
-                </div>
-              </div>
-              <span class="arrow">Configure &rarr;</span>
-            </button>
-
-            <button class="platform-card" onclick="openMediaTarget('instagram')">
-              <div class="plat-left">
-                <div class="plat-icon ig-bg">IG</div>
-                <div>
-                  <strong>Instagram</strong>
-                  <span id="mediaIgSub">Tap to link Instagram ID</span>
-                </div>
-              </div>
-              <span class="arrow">Configure &rarr;</span>
-            </button>
-          </div>
+          <p class="hint">Tap any platform to paste your link/ID, set your custom daily upload time, verify &amp; save, or generate a preview video.</p>
+          <div id="mediaPlatformsList" class="platform-list"></div>
         </div>
       </section>
 
-      <!-- Media Target Detail View (Paste URL/ID -> Verify -> Generate Video) -->
+      <!-- Media Target Detail View -->
       <section id="tab-media-detail" class="tab-panel">
         <div class="card">
           <div class="card-head">
             <button class="btn-chip nowrap" onclick="backMedia()">&larr; Back</button>
-            <h2 id="mediaDetailTitle" class="title-truncate">YouTube Target</h2>
-            <span id="mediaVerifiedBadge" class="live-dot">Verified</span>
+            <h2 id="mediaDetailTitle" class="title-truncate">Platform Target</h2>
+            <span id="mediaVerifiedBadge" class="live-dot">Unverified</span>
           </div>
 
           <label>Paste Channel Link or User ID
-            <input id="mediaUrlInput" type="text" placeholder="https://www.youtube.com/@your_channel" />
+            <input id="mediaUrlInput" type="text" placeholder="Paste profile or channel URL..." />
           </label>
-          <div id="mediaParsedInfo" class="prompt-preview">Extracted ID: -</div>
+          <div id="mediaParsedInfo" class="prompt-preview">Active ID: -</div>
+
+          <div class="toggle-row">
+            <label>Daily Upload Time (IST)
+              <input id="mediaTimeInput" type="time" value="07:30" />
+            </label>
+            <label>Videos Per Day
+              <input id="mediaQuotaInput" type="number" min="1" max="12" value="3" />
+            </label>
+          </div>
 
           <div class="toggle-row">
             <button class="btn btn-primary" onclick="verifyAndSaveMediaTarget()">Verify &amp; Save</button>
-            <button class="btn btn-accent" onclick="triggerRun(true, false)">Generate Video</button>
+            <button class="btn btn-accent" onclick="generateAndPreviewMedia()">Generate Video</button>
           </div>
           <div id="mediaStatus" class="status-msg"></div>
         </div>
@@ -181,11 +111,11 @@
         <div class="card">
           <div class="card-head">
             <button class="btn-chip nowrap" onclick="backHome()">&larr; Back</button>
-            <h2 id="platformTitle" class="title-truncate">YouTube</h2>
+            <h2 id="platformTitle" class="title-truncate">Channel</h2>
             <button class="btn-chip nowrap" onclick="loadPlatformData()">Refresh</button>
           </div>
 
-          <div class="section-label">Scheduled for 7:30 AM IST (Preview)</div>
+          <div class="section-label">Scheduled Queue (Preview)</div>
           <div id="scheduledVideos" class="runs-list">
             <p class="hint">Loading scheduled queue...</p>
           </div>
@@ -198,7 +128,7 @@
 
         <div class="card" style="margin-top: 12px;">
           <div class="card-head">
-            <h2 id="chatTitle">YouTube AI Content Chat</h2>
+            <h2 id="chatTitle">AI Content Chat</h2>
             <span class="badge-soft">Live Sync</span>
           </div>
           <div id="currentPromptBox" class="prompt-preview">Loading instructions...</div>
@@ -224,7 +154,7 @@
         </div>
       </section>
 
-      <!-- Tab 4: Settings (Theme Toggle + Cloud Connection) -->
+      <!-- Tab 4: Settings -->
       <section id="tab-settings" class="tab-panel">
         <div class="card">
           <div class="card-head">
@@ -288,6 +218,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

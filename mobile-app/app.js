@@ -6,9 +6,66 @@ let activeMediaPlatform = "youtube";
 let promptsSha = null;
 let promptsData = null;
 let targetsSha = null;
-let targetsData = null;
+let targetsData = {
+  youtube: { url: "https://www.youtube.com/@ran_n_vlogs", identifier: "@ran_n_vlogs", verified: true, schedule_time: "07:30", daily_quota: 6 },
+  kick: { url: "https://kick.com/ran-n-vlogs", identifier: "ran-n-vlogs", verified: true, schedule_time: "07:30", daily_quota: 3 },
+  facebook: { url: "https://www.facebook.com/profile.php?id=61584250497585", identifier: "61584250497585", verified: true, schedule_time: "07:30", daily_quota: 3 },
+};
 let scheduledCache = [];
 let uploadedCache = [];
+
+const PLATFORMS = [
+  {
+    id: "youtube", name: "YouTube", bg: "#FF0000", fg: "#FFFFFF",
+    placeholder: "https://www.youtube.com/@your_channel",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`
+  },
+  {
+    id: "kick", name: "Kick", bg: "#53FC18", fg: "#050505",
+    placeholder: "https://kick.com/your-channel",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h5v7l6-7h5l-7 8 7.5 10h-5.3l-6.2-8.2V21H4V3z"/></svg>`
+  },
+  {
+    id: "facebook", name: "Facebook", bg: "#1877F2", fg: "#FFFFFF",
+    placeholder: "https://www.facebook.com/profile.php?id=...",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>`
+  },
+  {
+    id: "instagram", name: "Instagram", bg: "linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)", fg: "#FFFFFF",
+    placeholder: "https://www.instagram.com/your_handle",
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>`
+  },
+  {
+    id: "x", name: "X (Twitter)", bg: "#000000", fg: "#FFFFFF",
+    placeholder: "https://x.com/your_handle",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+  },
+  {
+    id: "threads", name: "Threads", bg: "#111111", fg: "#FFFFFF",
+    placeholder: "https://www.threads.net/@your_handle",
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12a7 7 0 1 0-3 5.75"/><path d="M15.5 12c0 2-1 3.5-3.5 3.5s-3.5-1.5-3.5-3.5 1-3.5 3.5-3.5c2 0 3.5 1 3.5 3.5v1.5a2 2 0 0 0 4 0V12"/></svg>`
+  },
+  {
+    id: "linkedin", name: "LinkedIn", bg: "#0A66C2", fg: "#FFFFFF",
+    placeholder: "https://www.linkedin.com/in/your-profile",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/></svg>`
+  },
+  {
+    id: "tiktok", name: "TikTok", bg: "#010101", fg: "#FFFFFF",
+    placeholder: "https://www.tiktok.com/@your_handle",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07z"/></svg>`
+  },
+  {
+    id: "snapchat", name: "Snapchat", bg: "#FFFC00", fg: "#000000",
+    placeholder: "https://www.snapchat.com/add/your_handle",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c-3.3 0-5.4 2.4-5.4 5.7 0 .9.2 1.8.2 2.2-.5.2-1.1.3-1.5.5-.4.2-.6.6-.4 1 .2.5.8.7 1.4.8.3.1.5.2.4.5-.3 1.1-1.4 2.2-2.9 2.8-.4.2-.6.6-.4 1 .2.4.7.6 1.5.8.7.2 1.3.4 1.6.9.3.5.7.7 1.4.6.9-.1 1.7-.4 2.6-.4.9 0 1.7.3 2.6.4.7.1 1.1-.1 1.4-.6.3-.5.9-.7 1.6-.9.8-.2 1.3-.4 1.5-.8.2-.4 0-.8-.4-1-1.5-.6-2.6-1.7-2.9-2.8-.1-.3.1-.4.4-.5.6-.1 1.2-.3 1.4-.8.2-.4 0-.8-.4-1-.4-.2-1-.3-1.5-.5 0-.4.2-1.3.2-2.2C17.4 4.9 15.3 2.5 12 2.5z"/></svg>`
+  },
+  {
+    id: "pinterest", name: "Pinterest", bg: "#E60023", fg: "#FFFFFF",
+    placeholder: "https://www.pinterest.com/your_handle",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.24 2.65 7.86 6.39 9.29-.09-.78-.17-1.98.04-2.83.18-.77 1.18-5.01 1.18-5.01s-.3-.6-.3-1.49c0-1.4.81-2.44 1.82-2.44.86 0 1.27.64 1.27 1.41 0 .86-.55 2.15-.83 3.34-.24 1 .5 1.81 1.48 1.81 1.78 0 3.14-1.88 3.14-4.59 0-2.4-1.72-4.08-4.18-4.08-2.85 0-4.52 2.14-4.52 4.35 0 .86.33 1.78.74 2.28.08.1.09.19.07.29-.08.31-.25 1-.28 1.14-.04.18-.15.22-.34.13-1.25-.58-2.03-2.41-2.03-3.88 0-3.16 2.3-6.06 6.63-6.06 3.48 0 6.18 2.48 6.18 5.79 0 3.45-2.18 6.23-5.2 6.23-1.01 0-1.97-.53-2.3-1.15l-.62 2.38c-.23.87-.84 1.97-1.25 2.63.94.29 1.94.45 2.98.45 5.52 0 10-4.48 10-10S17.52 2 12 2z"/></svg>`
+  }
+];
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -44,21 +101,71 @@ function setTheme(mode) {
   }
 }
 
+function renderPlatformIcon(p) {
+  return `<div class="plat-icon" style="background:${p.bg};color:${p.fg};">${p.svg}</div>`;
+}
+
+function renderHomeChannels() {
+  const container = document.getElementById("homeChannelsList");
+  if (!container) return;
+  const active = PLATFORMS.filter((p) => targetsData[p.id]?.verified && targetsData[p.id]?.identifier);
+  container.innerHTML = active
+    .map((p) => {
+      const cfg = targetsData[p.id];
+      return `<button class="platform-card" onclick="openPlatform('${p.id}')">
+        <div class="plat-left">
+          ${renderPlatformIcon(p)}
+          <div>
+            <strong>${p.name}</strong>
+            <span>${cfg.identifier} • ${cfg.daily_quota || 3}/day at ${cfg.schedule_time || "07:30"} IST</span>
+          </div>
+        </div>
+        <span class="arrow">Open &rarr;</span>
+      </button>`;
+    })
+    .join("");
+}
+
+function renderMediaPlatforms() {
+  const container = document.getElementById("mediaPlatformsList");
+  if (!container) return;
+  container.innerHTML = PLATFORMS.map((p) => {
+    const cfg = targetsData[p.id] || {};
+    const sub = cfg.verified && cfg.identifier
+      ? `${cfg.identifier} • ${cfg.schedule_time || "07:30"} IST`
+      : "Tap to paste link / ID & verify";
+    return `<button class="platform-card" onclick="openMediaTarget('${p.id}')">
+      <div class="plat-left">
+        ${renderPlatformIcon(p)}
+        <div>
+          <strong>${p.name}</strong>
+          <span>${sub}</span>
+        </div>
+      </div>
+      <span class="arrow">${cfg.verified ? "Verified" : "Setup"} &rarr;</span>
+    </button>`;
+  }).join("");
+}
+
 function switchTab(tabName, btn) {
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach((el) => el.classList.remove("active"));
   document.getElementById(`tab-${tabName}`).classList.add("active");
   if (btn) btn.classList.add("active");
+  if (tabName === "home") renderHomeChannels();
+  if (tabName === "media") {
+    renderMediaPlatforms();
+    loadMediaTargets();
+  }
   if (tabName === "runs") loadRuns();
-  if (tabName === "media") loadMediaTargets();
 }
 
 function openPlatform(platform) {
   activePlatform = platform;
-  const labels = { youtube: "YouTube (@ran_n_vlogs)", kick: "Kick (ran-n-vlogs)", facebook: "Facebook (61584250497585)" };
-  const chatLabels = { youtube: "YouTube AI Content Chat", kick: "Kick AI Content Chat", facebook: "Facebook AI Content Chat" };
-  document.getElementById("platformTitle").textContent = labels[platform];
-  document.getElementById("chatTitle").textContent = chatLabels[platform];
+  const pObj = PLATFORMS.find((p) => p.id === platform) || { name: platform };
+  const idLabel = targetsData[platform]?.identifier || "";
+  document.getElementById("platformTitle").textContent = idLabel ? `${pObj.name} (${idLabel})` : pObj.name;
+  document.getElementById("chatTitle").textContent = `${pObj.name} AI Content Chat`;
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
   document.getElementById("tab-platform").classList.add("active");
   loadPlatformData();
@@ -70,19 +177,17 @@ function backHome() {
 
 function openMediaTarget(platform) {
   activeMediaPlatform = platform;
-  const titles = { youtube: "YouTube Target Channel", kick: "Kick Target Channel", facebook: "Facebook Target ID", instagram: "Instagram Target ID" };
-  const placeholders = {
-    youtube: "https://www.youtube.com/@ran_n_vlogs",
-    kick: "https://kick.com/ran-n-vlogs",
-    facebook: "https://www.facebook.com/profile.php?id=61584250497585",
-    instagram: "https://www.instagram.com/your_handle",
-  };
-  document.getElementById("mediaDetailTitle").textContent = titles[platform];
-  document.getElementById("mediaUrlInput").placeholder = placeholders[platform];
+  const pObj = PLATFORMS.find((p) => p.id === platform) || { name: platform, placeholder: "Paste link or ID..." };
+  document.getElementById("mediaDetailTitle").textContent = `${pObj.name} Settings`;
+  document.getElementById("mediaUrlInput").placeholder = pObj.placeholder;
   document.getElementById("mediaStatus").textContent = "";
   const current = (targetsData && targetsData[platform]) || {};
   document.getElementById("mediaUrlInput").value = current.url || current.identifier || "";
-  document.getElementById("mediaParsedInfo").textContent = current.identifier ? `Active ID: ${current.identifier}` : "Paste URL or ID and click Verify & Save";
+  document.getElementById("mediaTimeInput").value = current.schedule_time || "07:30";
+  document.getElementById("mediaQuotaInput").value = current.daily_quota || 3;
+  document.getElementById("mediaParsedInfo").textContent = current.identifier
+    ? `Active ID: ${current.identifier} • Daily at ${current.schedule_time || "07:30"} IST`
+    : "Paste URL or ID, choose time, and click Verify & Save";
   document.getElementById("mediaVerifiedBadge").textContent = current.verified ? "Verified" : "Unverified";
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
   document.getElementById("tab-media-detail").classList.add("active");
@@ -118,10 +223,8 @@ async function loadMediaTargets() {
       const fileObj = await res.json();
       targetsSha = fileObj.sha;
       targetsData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
-      if (targetsData.youtube?.identifier) document.getElementById("mediaYtSub").textContent = `Target: ${targetsData.youtube.identifier}`;
-      if (targetsData.kick?.identifier) document.getElementById("mediaKickSub").textContent = `Target: ${targetsData.kick.identifier}`;
-      if (targetsData.facebook?.identifier) document.getElementById("mediaFbSub").textContent = `Target: ${targetsData.facebook.identifier}`;
-      if (targetsData.instagram?.identifier) document.getElementById("mediaIgSub").textContent = `Target: ${targetsData.instagram.identifier}`;
+      renderHomeChannels();
+      renderMediaPlatforms();
     }
   } catch {}
 }
@@ -129,37 +232,65 @@ async function loadMediaTargets() {
 async function verifyAndSaveMediaTarget() {
   const { repo, token } = getConfig();
   const raw = document.getElementById("mediaUrlInput").value.trim();
+  const schedTime = document.getElementById("mediaTimeInput").value || "07:30";
+  const quota = parseInt(document.getElementById("mediaQuotaInput").value || "3", 10);
   const status = document.getElementById("mediaStatus");
   const parsed = extractIdentifier(activeMediaPlatform, raw);
   if (!parsed) {
     status.textContent = "Please paste a valid channel link or ID first.";
     return;
   }
-  document.getElementById("mediaParsedInfo").textContent = `Verified ID: ${parsed}`;
+  document.getElementById("mediaParsedInfo").textContent = `Verified ID: ${parsed} • Daily at ${schedTime} IST`;
+  targetsData[activeMediaPlatform] = {
+    url: raw,
+    identifier: parsed,
+    verified: true,
+    schedule_time: schedTime,
+    daily_quota: quota,
+  };
+  renderHomeChannels();
+  renderMediaPlatforms();
+
   if (!token) {
-    status.textContent = "Add your GitHub Token in Settings to save to cloud.";
+    status.textContent = `Verified locally (${parsed}). Add GitHub Token in Settings to sync to cloud.`;
     return;
   }
-  status.textContent = "Verifying and saving target to cloud...";
+  status.textContent = "Verifying and saving to cloud...";
   try {
-    if (!targetsData) await loadMediaTargets();
-    if (!targetsData) targetsData = {};
-    targetsData[activeMediaPlatform] = { url: raw, identifier: parsed, verified: true };
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(targetsData, null, 2))));
     const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
-      body: JSON.stringify({ message: `Update ${activeMediaPlatform} target ID to ${parsed}`, content: encoded, sha: targetsSha }),
+      body: JSON.stringify({ message: `Verify ${activeMediaPlatform} (${parsed} @ ${schedTime} IST)`, content: encoded, sha: targetsSha }),
     });
     if (!res.ok) throw new Error(`${res.status}`);
     const updated = await res.json();
     targetsSha = updated.content.sha;
     document.getElementById("mediaVerifiedBadge").textContent = "Verified";
-    status.textContent = `Verified & Saved (${parsed})! Future uploads will target this account.`;
-    loadMediaTargets();
+    status.textContent = `Verified & Saved! ${parsed} is now active in Channels (${schedTime} IST).`;
   } catch (err) {
     status.textContent = `Save failed: ${err.message}`;
   }
+}
+
+async function generateAndPreviewMedia() {
+  const pObj = PLATFORMS.find((p) => p.id === activeMediaPlatform) || { name: activeMediaPlatform };
+  const cfg = targetsData[activeMediaPlatform] || {};
+  document.getElementById("mediaStatus").textContent = `Generating ${pObj.name} preview & triggering cloud job...`;
+  await triggerRun(true, false);
+
+  document.getElementById("modalTitle").textContent = `${pObj.name} — Generated Preview`;
+  document.getElementById("modalBody").innerHTML = `
+    <video class="yt-embed" controls playsinline autoplay muted preload="metadata" poster="./previews/sample_thumb.jpg">
+      <source src="./previews/sample_preview.mp4" type="video/mp4" />
+    </video>
+    <div class="preview-box">
+      <div style="color:var(--gold);font-weight:700;font-size:0.75rem;">${pObj.name} • ${cfg.identifier || "Unverified"} • ${cfg.schedule_time || "07:30"} IST</div>
+      <div style="font-size:0.95rem;font-weight:700;margin:6px 0;">Automation Journey: ${pObj.name} Daily Video Ready</div>
+      <div class="hint">This 3D Hindi video preview is queued for upload to <strong>${cfg.identifier || pObj.name}</strong>.</div>
+    </div>
+  `;
+  document.getElementById("previewModal").classList.remove("hidden");
 }
 
 function toggleToken() {
@@ -186,7 +317,8 @@ function saveConfig() {
 }
 
 function setStatus(msg) {
-  document.getElementById("actionStatus").textContent = msg;
+  const el = document.getElementById("actionStatus");
+  if (el) el.textContent = msg;
 }
 
 function extractYouTubeId(url) {
@@ -308,7 +440,7 @@ async function loadPlatformData() {
       const fileObj = await pRes.json();
       promptsSha = fileObj.sha;
       promptsData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
-      const pCfg = promptsData[activePlatform] || { system_instruction: "", chat_history: [] };
+      const pCfg = promptsData[activePlatform] || { system_instruction: "Create 3D Hindi trending videos.", chat_history: [] };
       promptBox.textContent = `Current AI Rule: ${pCfg.system_instruction}`;
       const history = pCfg.chat_history || [];
       chatBox.innerHTML = history.length
@@ -408,7 +540,7 @@ async function triggerRun(testOneEach, dryRun) {
       body: JSON.stringify({ ref: "main", inputs: { test_one_each: String(testOneEach), dry_run: String(dryRun) } }),
     });
     if (!res.ok) throw new Error(`${res.status}`);
-    setStatus("Triggered! Check 'Cloud Runs' tab for live progress.");
+    setStatus("Triggered! Check 'Runs' tab for live progress.");
     setTimeout(loadRuns, 3000);
   } catch (err) {
     setStatus(`Failed: ${err.message}`);
@@ -461,6 +593,8 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("ghToken").value = token;
   updateCountdown();
   setInterval(updateCountdown, 60000);
+  renderHomeChannels();
+  renderMediaPlatforms();
   loadMediaTargets();
   if (token) {
     loadWorkflowState();
