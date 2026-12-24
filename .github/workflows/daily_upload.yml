@@ -67,7 +67,7 @@ jobs:
           MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
           MUSE_API_BASE_URL: ${{ secrets.MUSE_API_BASE_URL || 'https://api.mage.space/v1' }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL || 'muse-video-2.0' }}
-          TTS_VOICE: ${{ secrets.TTS_VOICE || 'en-US-AndrewNeural' }}
+          TTS_VOICE: ${{ secrets.TTS_VOICE || 'hi-IN-MadhurNeural' }}
           YOUTUBE_CHANNEL_HANDLE: "@ran_n_vlogs"
           YOUTUBE_PRIVACY_STATUS: "public"
           FACEBOOK_PAGE_ID: "61584250497585"

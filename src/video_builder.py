@@ -95,16 +95,32 @@ def _probe_duration(media_path: Path) -> float:
         return 0.0
 
 
+def _sanitize_tts_text(text: str) -> str:
+    import re
+
+    # Keep Devanagari, Latin letters, digits, basic punctuation; strip emojis/symbols that break edge-tts
+    cleaned = re.sub(r"[^\w\s\u0900-\u097F.,?!।'-]", " ", text)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 def _generate_voice_and_subtitles(plan: VideoPlan, spec: FormatSpec, work_dir: Path, voice: str) -> tuple[Path, Path, float]:
     audio_path = work_dir / "narration.mp3"
     srt_path = work_dir / "subtitles.srt"
-    try:
-        asyncio.run(_synthesize_edge_tts(plan.narration_script, voice, audio_path, srt_path))
-        duration = _probe_duration(audio_path)
-        if duration > 1.0:
-            return audio_path, srt_path, duration
-    except Exception as exc:
-        logger.warning("edge-tts failed (%s); creating silent fallback audio track.", exc)
+    clean_script = _sanitize_tts_text(plan.narration_script)
+    voices_to_try = [voice, "hi-IN-SwaraNeural", "hi-IN-MadhurNeural", "en-IN-PrabhatNeural"]
+    seen: set[str] = set()
+    for v in voices_to_try:
+        if v in seen:
+            continue
+        seen.add(v)
+        try:
+            asyncio.run(_synthesize_edge_tts(clean_script, v, audio_path, srt_path))
+            duration = _probe_duration(audio_path)
+            if duration > 1.0:
+                logger.info("Synthesized voiceover using '%s' (%.1fs)", v, duration)
+                return audio_path, srt_path, duration
+        except Exception as exc:
+            logger.warning("edge-tts failed with voice=%s (%s)", v, exc)
 
     # Fallback: silent audio matching target_seconds so FFmpeg assembly still succeeds
     duration = float(spec.target_seconds)
