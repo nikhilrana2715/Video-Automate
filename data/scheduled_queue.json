@@ -1,0 +1,42 @@
+[
+  {
+    "platform": "youtube",
+    "format": "youtube_short",
+    "slot": "07:30 AM IST • Slot 1",
+    "title": "2026 Mein AI Ne Sab Badal Diya? 🤯 #Shorts",
+    "topic": "AI Breakthroughs Transforming Everyday Life in 2026",
+    "script": "दोस्तों, क्या आपने सोचा था कि 2026 में AI हमारी पूरी ज़िंदगी बदल देगा? आज हम जानेंगे 3 ऐसे AI टूल्स जो हर क्रिएटर के लिए गेम-चेंजर बन चुके हैं!",
+    "hashtags": "#AI #Trending #Shorts #TechHindi #ran_n_vlogs",
+    "status": "scheduled"
+  },
+  {
+    "platform": "youtube",
+    "format": "youtube_long",
+    "slot": "07:30 AM IST • Slot 2",
+    "title": "Future Tech 2026: Quantum & Robotics Explained in Hinglish",
+    "topic": "Quantum Computing & Humanoid Robotics",
+    "script": "नमस्कार दोस्तों! आज की इस 3 मिनट की स्पेशल स्टोरी में हम समझेंगे कि क्वांटम कंप्यूटिंग और ह्यूमनॉइड रोबोटिक्स कैसे दुनिया की सबसे बड़ी इंडस्ट्री बनने जा रहे हैं।",
+    "hashtags": "#QuantumComputing #Robotics #TechNews #ran_n_vlogs",
+    "status": "scheduled"
+  },
+  {
+    "platform": "kick",
+    "format": "kick_video",
+    "slot": "07:30 AM IST • Slot 1",
+    "title": "5-Min Deep Dive: Top Mysteries Science Still Can't Explain",
+    "topic": "Unsolved Global Mysteries",
+    "script": "स्वागत है आपका Kick स्पेशल में! आज के इस 5 मिनट के एपिसोड में हम बात करेंगे दुनिया के उन 5 रहस्यों की जिनका जवाब आज का आधुनिक विज्ञान भी नहीं ढूंढ पाया है।",
+    "hashtags": "#Mystery #KickVOD #HinglishStory #ran_n_vlogs",
+    "status": "scheduled"
+  },
+  {
+    "platform": "facebook",
+    "format": "facebook_short",
+    "slot": "07:30 AM IST • Slot 1",
+    "title": "Smartphone Ki Yeh 3 Hidden Settings Abhi On Karo! 🔥",
+    "topic": "Hidden Smartphone Features 2026",
+    "script": "रुकिए! क्या आपका फोन स्लो चल रहा है? आज मैं आपको बताऊंगा ऐसी 3 हिडन सेटिंग्स जो आपके फोन की स्पीड को दोगुना कर देंगी।",
+    "hashtags": "#TechTips #ReelsIndia #Viral #ran_n_vlogs",
+    "status": "scheduled"
+  }
+]

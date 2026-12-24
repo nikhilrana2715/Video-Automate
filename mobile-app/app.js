@@ -4,6 +4,8 @@ let deferredPrompt = null;
 let activePlatform = "youtube";
 let promptsSha = null;
 let promptsData = null;
+let scheduledCache = [];
+let uploadedCache = [];
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -73,40 +75,120 @@ function setStatus(msg) {
   document.getElementById("actionStatus").textContent = msg;
 }
 
+function extractYouTubeId(url) {
+  const m = url.match(/(?:shorts\/|watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+
+function openUploadedPreview(idx) {
+  const v = uploadedCache[idx];
+  if (!v) return;
+  document.getElementById("modalTitle").textContent = v.title;
+  const body = document.getElementById("modalBody");
+  const ytId = extractYouTubeId(v.url || "");
+  if (ytId) {
+    body.innerHTML = `
+      <iframe class="yt-embed" src="https://www.youtube.com/embed/${ytId}" allowfullscreen></iframe>
+      <div class="preview-box">
+        <div><strong>Format:</strong> ${v.format}</div>
+        <div><strong>Topic:</strong> ${v.topic}</div>
+        <div style="margin-top:8px;"><a href="${v.url}" target="_blank" class="run-status status-uploaded">Open on YouTube &rarr;</a></div>
+      </div>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="preview-box">
+        <div><strong>Format:</strong> ${v.format}</div>
+        <div><strong>Topic:</strong> ${v.topic}</div>
+        <div style="margin-top:10px;"><a href="${v.url}" target="_blank" class="run-status status-uploaded">Open Video on ${v.platform} &rarr;</a></div>
+      </div>
+    `;
+  }
+  document.getElementById("previewModal").classList.remove("hidden");
+}
+
+function openScheduledPreview(idx) {
+  const s = scheduledCache[idx];
+  if (!s) return;
+  document.getElementById("modalTitle").textContent = "Scheduled Video Preview";
+  document.getElementById("modalBody").innerHTML = `
+    <div class="preview-box">
+      <div style="color:#a5b4fc;font-weight:700;font-size:0.75rem;">${s.slot} • ${s.format}</div>
+      <div style="font-size:1rem;font-weight:700;margin:6px 0;">${s.title}</div>
+      <div class="hint"><strong>Topic:</strong> ${s.topic}</div>
+    </div>
+    <div class="preview-box">
+      <div class="section-label" style="margin-bottom:6px;">Hinglish Voiceover Script</div>
+      <div>${s.script}</div>
+      <div class="hint" style="margin-top:8px;color:#38bdf8;">${s.hashtags}</div>
+    </div>
+    <p class="hint">Want to change this topic or style? Close this preview and send instructions in the AI Chat below.</p>
+  `;
+  document.getElementById("previewModal").classList.remove("hidden");
+}
+
+function closePreview() {
+  document.getElementById("previewModal").classList.add("hidden");
+  document.getElementById("modalBody").innerHTML = "";
+}
+
 async function loadPlatformData() {
   const { repo, token } = getConfig();
+  const schedBox = document.getElementById("scheduledVideos");
   const vidBox = document.getElementById("platformVideos");
   const promptBox = document.getElementById("currentPromptBox");
   const chatBox = document.getElementById("chatMessages");
+  const rawHeaders = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } : {};
 
-  // 1. Load uploaded videos from GitHub raw/API
+  // 1. Load scheduled queue
   try {
-    const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } : {};
-    const vRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/recent_videos.json`, { headers });
+    const sRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/scheduled_queue.json`, { headers: rawHeaders });
+    if (sRes.ok) {
+      const allSched = await sRes.json();
+      scheduledCache = allSched.filter((item) => item.platform === activePlatform);
+      schedBox.innerHTML = scheduledCache.length
+        ? scheduledCache
+            .map(
+              (s, i) => `<div class="run-item">
+                <div>
+                  <div><strong>${s.title}</strong></div>
+                  <div class="hint">${s.slot} • ${s.format}</div>
+                </div>
+                <button class="run-status status-scheduled" onclick="openScheduledPreview(${i})">Preview</button>
+              </div>`
+            )
+            .join("")
+        : `<p class="hint">No scheduled previews yet.</p>`;
+    }
+  } catch (err) {
+    schedBox.innerHTML = `<p class="hint">Could not load scheduled queue.</p>`;
+  }
+
+  // 2. Load uploaded videos
+  try {
+    const vRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/recent_videos.json`, { headers: rawHeaders });
     if (vRes.ok) {
       const allVideos = await vRes.json();
-      const filtered = allVideos.filter((v) => v.platform === activePlatform);
-      if (!filtered.length) {
-        vidBox.innerHTML = `<p class="hint">No videos recorded for ${activePlatform} yet.</p>`;
-      } else {
-        vidBox.innerHTML = filtered
-          .map(
-            (v) => `<div class="run-item">
-              <div>
-                <div><strong>${v.title}</strong></div>
-                <div class="hint">${v.format} • ${new Date(v.timestamp).toLocaleString()}</div>
-              </div>
-              <a href="${v.url}" target="_blank" class="run-status status-${v.status}">Watch</a>
-            </div>`
-          )
-          .join("");
-      }
+      uploadedCache = allVideos.filter((v) => v.platform === activePlatform);
+      vidBox.innerHTML = uploadedCache.length
+        ? uploadedCache
+            .map(
+              (v, i) => `<div class="run-item">
+                <div>
+                  <div><strong>${v.title}</strong></div>
+                  <div class="hint">${v.format} • ${new Date(v.timestamp).toLocaleString()}</div>
+                </div>
+                <button class="run-status status-${v.status}" onclick="openUploadedPreview(${i})">Preview</button>
+              </div>`
+            )
+            .join("")
+        : `<p class="hint">No uploaded videos for ${activePlatform} yet.</p>`;
     }
   } catch (err) {
     vidBox.innerHTML = `<p class="hint">Could not load videos: ${err.message}</p>`;
   }
 
-  // 2. Load platform prompt & chat history
+  // 3. Load platform prompt & chat history
   try {
     const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } : {};
     const pRes = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_prompts.json`, { headers });
