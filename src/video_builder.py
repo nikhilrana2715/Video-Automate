@@ -180,45 +180,75 @@ def _generate_muse_clip(prompt: str, spec: FormatSpec, settings: Settings, out_p
     return False
 
 
-def _create_fallback_clip(prompt: str, spec: FormatSpec, out_path: Path, duration: float, color_hex: str) -> None:
-    """Create a copyright-free stylized scene card with subtle Ken Burns zoom, hook banner, and @ran_n_vlogs badge."""
-    frame_img = out_path.with_suffix(".png")
-    img = Image.new("RGB", (spec.width, spec.height), color=(24, 24, 38))
-    draw = ImageDraw.Draw(img)
-
-    # Parse hex color for rich stylized backdrop
-    base_hex = color_hex.replace("0x", "")
-    r, g, b = int(base_hex[0:2], 16), int(base_hex[2:4], 16), int(base_hex[4:6], 16)
-    draw.rectangle([0, 0, spec.width, spec.height], fill=(r, g, b))
-    # Subtle geometric panels (copyright-free 2D illustration feel)
-    draw.rounded_rectangle(
-        [int(spec.width * 0.08), int(spec.height * 0.16), int(spec.width * 0.92), int(spec.height * 0.74)],
-        radius=36,
-        fill=(min(r + 22, 255), min(g + 22, 255), min(b + 28, 255)),
-        outline=(250, 204, 21),
-        width=4,
-    )
-
+def _generate_imagen_image(prompt: str, spec: FormatSpec, settings: Settings, out_png: Path) -> bool:
+    """Generate a 3D Pixar-style copyright-free scene image via Gemini Imagen when available."""
+    if not settings.gemini_api_key:
+        return False
     try:
-        scene_font = ImageFont.truetype("arialbd.ttf", 44 if spec.aspect_ratio == "9:16" else 52)
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=settings.gemini_api_key)
+        res = client.models.generate_images(
+            model="imagen-3.0-generate-002",
+            prompt=f"3D Pixar-style CGI animated illustration, vibrant cinematic lighting, clean composition, no text or watermarks: {prompt}",
+            config=types.GenerateImagesConfig(
+                number_of_images=1,
+                aspect_ratio=spec.aspect_ratio,
+            ),
+        )
+        if res.generated_images:
+            out_png.write_bytes(res.generated_images[0].image.image_bytes)
+            return True
+    except Exception as exc:
+        logger.debug("Imagen generation unavailable (%s); using 3D-shaded scene card.", exc)
+    return False
+
+
+def _create_fallback_clip(prompt: str, spec: FormatSpec, out_path: Path, duration: float, color_hex: str, settings: Settings | None = None, headline: str = "") -> None:
+    """Create a copyright-free 3D-style scene clip (Imagen 3D art or layered 3D-shaded backdrop) with @RAN_N_VLOGS badge."""
+    frame_img = out_path.with_suffix(".png")
+    used_imagen = bool(settings and _generate_imagen_image(prompt, spec, settings, frame_img))
+
+    if used_imagen:
+        img = Image.open(frame_img).convert("RGB").resize((spec.width, spec.height))
+    else:
+        base_hex = color_hex.replace("0x", "")
+        r, g, b = int(base_hex[0:2], 16), int(base_hex[2:4], 16), int(base_hex[4:6], 16)
+        img = Image.new("RGB", (spec.width, spec.height), color=(r, g, b))
+        draw_bg = ImageDraw.Draw(img)
+        # 3D-style radial spotlight & layered depth orbs (no raw text dump)
+        for step in range(8, 0, -1):
+            frac = step / 8.0
+            rx = int(spec.width * 0.48 * frac)
+            ry = int(spec.height * 0.34 * frac)
+            cx, cy = spec.width // 2, int(spec.height * 0.46)
+            cr = min(r + int(75 * (1 - frac)), 255)
+            cg = min(g + int(65 * (1 - frac)), 255)
+            cb = min(b + int(110 * (1 - frac)), 255)
+            draw_bg.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(cr, cg, cb))
+
+    draw = ImageDraw.Draw(img)
+    try:
+        hook_font = ImageFont.truetype("arialbd.ttf", 46 if spec.aspect_ratio == "9:16" else 50)
         badge_font = ImageFont.truetype("arialbd.ttf", 28)
     except Exception:
-        scene_font = ImageFont.load_default()
+        hook_font = ImageFont.load_default()
         badge_font = ImageFont.load_default()
 
-    wrapped_prompt = textwrap.fill(prompt[:110], width=24 if spec.aspect_ratio == "9:16" else 42)
-    draw.multiline_text(
-        (spec.width // 2, int(spec.height * 0.45)),
-        wrapped_prompt,
-        fill=(248, 250, 252),
-        font=scene_font,
-        anchor="mm",
-        align="center",
-    )
+    if headline:
+        hy1, hy2 = int(spec.height * 0.05), int(spec.height * 0.13)
+        draw.rounded_rectangle(
+            [int(spec.width * 0.08), hy1, int(spec.width * 0.92), hy2],
+            radius=20,
+            fill=(250, 204, 21),
+            outline=(15, 23, 42),
+            width=4,
+        )
+        draw.text((spec.width // 2, (hy1 + hy2) // 2), headline[:34], fill=(15, 23, 42), font=hook_font, anchor="mm")
 
-    # Channel badge (@ran_n_vlogs) matching reference style
-    bx1, by1 = int(spec.width * 0.30), int(spec.height * 0.76)
-    bx2, by2 = int(spec.width * 0.70), int(spec.height * 0.805)
+    bx1, by1 = int(spec.width * 0.30), int(spec.height * 0.77)
+    bx2, by2 = int(spec.width * 0.70), int(spec.height * 0.815)
     draw.rounded_rectangle([bx1, by1, bx2, by2], radius=20, fill=(254, 240, 138), outline=(15, 23, 42), width=3)
     draw.text((spec.width // 2, (by1 + by2) // 2), "@RAN_N_VLOGS", fill=(15, 23, 42), font=badge_font, anchor="mm")
 
@@ -292,7 +322,15 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
     for idx, prompt in enumerate(plan.visual_prompts):
         clip_path = work_dir / f"clip_{idx:02d}.mp4"
         if not _generate_muse_clip(prompt, spec, settings, clip_path):
-            _create_fallback_clip(prompt, spec, clip_path, per_clip, palette[idx % len(palette)])
+            _create_fallback_clip(
+                prompt,
+                spec,
+                clip_path,
+                per_clip,
+                palette[idx % len(palette)],
+                settings=settings,
+                headline=plan.thumbnail_headline,
+            )
         clip_paths.append(clip_path)
 
     concat_list = work_dir / "concat.txt"

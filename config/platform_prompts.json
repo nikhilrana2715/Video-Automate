@@ -1,0 +1,14 @@
+{
+  "youtube": {
+    "system_instruction": "Create viral Hinglish storytelling videos on trending tech, mysteries, and facts. Use energetic hook in first 3 seconds, 3D Pixar-style copyright-free visuals, and natural Hindi+English (Hinglish) voiceover.",
+    "chat_history": []
+  },
+  "kick": {
+    "system_instruction": "Create engaging 5-minute Hinglish deep-dive storytelling videos on trending gaming, tech, and mystery topics with 3D stylized visuals and clear Hinglish narration.",
+    "chat_history": []
+  },
+  "facebook": {
+    "system_instruction": "Create punchy 1 to 1.5 minute Hinglish Reels with strong emotional or curiosity hook, 3D animated-style visuals, and bold subtitles.",
+    "chat_history": []
+  }
+}

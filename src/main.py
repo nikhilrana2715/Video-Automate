@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -54,6 +55,37 @@ def build_daily_jobs(
     return jobs
 
 
+def _record_recent_video(root_dir: Path, platform: str, fmt: str, title: str, topic: str, result_id: str, dry_run: bool) -> None:
+    if dry_run:
+        return
+    manifest = root_dir / "data" / "recent_videos.json"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    items = []
+    if manifest.exists():
+        try:
+            items = json.loads(manifest.read_text(encoding="utf-8"))
+        except Exception:
+            items = []
+    url = result_id
+    if platform == "youtube" and not result_id.startswith("http"):
+        url = f"https://youtube.com/shorts/{result_id}" if fmt == "youtube_short" else f"https://www.youtube.com/watch?v={result_id}"
+    elif platform == "kick":
+        url = "https://kick.com/ran-n-vlogs/videos"
+    elif platform == "facebook":
+        url = f"https://www.facebook.com/61584250497585"
+
+    items.insert(0, {
+        "platform": platform,
+        "format": fmt,
+        "title": title,
+        "topic": topic,
+        "url": url,
+        "status": "uploaded",
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+    })
+    manifest.write_text(json.dumps(items[:60], indent=2), encoding="utf-8")
+
+
 def run_pipeline(
     dry_run_override: bool | None = None,
     single_test: bool = False,
@@ -83,12 +115,15 @@ def run_pipeline(
             assets = build_video_assets(plan, settings, job_dir)
 
             if platform == "facebook":
-                publish_facebook_reel(plan, assets, settings)
+                res_id = publish_facebook_reel(plan, assets, settings)
             elif platform == "youtube":
-                publish_youtube(plan, assets, settings)
+                res_id = publish_youtube(plan, assets, settings)
             elif platform == "kick":
-                publish_kick_rtmp(plan, assets, settings)
+                res_id = publish_kick_rtmp(plan, assets, settings)
+            else:
+                res_id = ""
 
+            _record_recent_video(settings.root_dir, platform, fmt, plan.title, topic, res_id, settings.dry_run)
             record_topic(history_file, topic, platform)
         except Exception as exc:
             logger.exception("Job %d (%s/%s) failed: %s", idx, platform, fmt, exc)

@@ -30,7 +30,7 @@ body {
   padding: 16px 16px 88px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .topbar {
@@ -40,20 +40,9 @@ body {
   padding: 4px 0;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.brand-logo {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
-}
-
-.topbar h1 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35); }
+.topbar h1 { font-size: 1.12rem; font-weight: 700; }
 .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
 .countdown-pill {
@@ -64,28 +53,7 @@ body {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
-  white-space: nowrap;
 }
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.stat-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
-.stat-val { font-size: 1rem; font-weight: 700; color: var(--text); }
-.stat-sub { font-size: 0.68rem; color: #818cf8; }
 
 .install-banner {
   width: 100%;
@@ -97,7 +65,6 @@ body {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
 }
 
 .hidden { display: none !important; }
@@ -108,20 +75,38 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
-.card-head {
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card h2 { font-size: 1rem; font-weight: 600; }
+.hint { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+.section-label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.04em; }
+
+.platform-list { display: flex; flex-direction: column; gap: 10px; }
+.platform-card {
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  color: var(--text);
+  cursor: pointer;
 }
-
-.card h2 { font-size: 1rem; font-weight: 600; }
-.hint { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+.platform-card.yt { border-left-color: #ef4444; }
+.platform-card.kick { border-left-color: #22c55e; }
+.platform-card.fb { border-left-color: #3b82f6; }
+.platform-card strong { display: block; font-size: 1rem; margin-bottom: 3px; }
+.platform-card span { font-size: 0.76rem; color: var(--muted); }
+.platform-card .arrow { font-size: 0.82rem; font-weight: 600; color: #a5b4fc; }
 
 .live-dot {
   font-size: 0.72rem;
@@ -132,12 +117,13 @@ body {
   font-weight: 600;
 }
 
+.toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn-stack { display: flex; flex-direction: column; gap: 10px; }
 
 .btn {
   border: none;
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 13px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -145,14 +131,10 @@ body {
   font-weight: 600;
   color: #fff;
   cursor: pointer;
-  transition: transform 0.1s ease, opacity 0.15s ease;
 }
-.btn:active { transform: scale(0.98); }
-.btn small { font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
-
+.btn small { font-size: 0.72rem; opacity: 0.85; }
 .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-2)); }
 .btn-accent { background: linear-gradient(135deg, #10b981, #059669); color: #022c22; }
-.btn-ghost { background: var(--surface-2); border: 1px solid var(--border); }
 
 .btn-chip {
   background: var(--surface-2);
@@ -165,16 +147,37 @@ body {
   cursor: pointer;
 }
 .btn-danger { border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
-.toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-send { background: var(--primary); border: none; }
 
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.8rem;
-  color: var(--muted);
+.prompt-preview {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  line-height: 1.4;
 }
 
+.chat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-msg { padding: 8px 10px; border-radius: 10px; font-size: 0.82rem; line-height: 1.35; }
+.chat-user { background: rgba(99, 102, 241, 0.2); align-self: flex-end; max-width: 85%; }
+.chat-system { background: var(--surface-2); align-self: flex-start; max-width: 85%; color: #cbd5e1; }
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input-row input { flex: 1; }
+
+label { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: var(--muted); }
 .input-row { display: flex; gap: 8px; }
 .input-row input { flex: 1; }
 
@@ -187,7 +190,6 @@ input {
   font-size: 0.9rem;
   outline: none;
 }
-input:focus { border-color: var(--primary); }
 
 .status-msg { font-size: 0.82rem; min-height: 18px; color: #38bdf8; }
 
@@ -200,6 +202,7 @@ input:focus { border-color: var(--primary); }
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   font-size: 0.84rem;
 }
 
@@ -210,8 +213,9 @@ input:focus { border-color: var(--primary); }
   padding: 4px 8px;
   border-radius: 999px;
   text-decoration: none;
+  white-space: nowrap;
 }
-.status-success { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+.status-success, .status-uploaded, .status-streamed { background: rgba(16, 185, 129, 0.15); color: #34d399; }
 .status-failure { background: rgba(248, 113, 113, 0.15); color: #f87171; }
 .status-in_progress, .status-queued { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
 
@@ -241,7 +245,4 @@ input:focus { border-color: var(--primary); }
   border-radius: 10px;
   cursor: pointer;
 }
-.nav-btn.active {
-  background: rgba(99, 102, 241, 0.16);
-  color: #a5b4fc;
-}
+.nav-btn.active { background: rgba(99, 102, 241, 0.16); color: #a5b4fc; }

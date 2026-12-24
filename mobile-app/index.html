@@ -25,70 +25,100 @@
       <div class="countdown-pill" id="countdownPill">07:30 IST</div>
     </header>
 
+    <button id="installBtn" class="install-banner hidden" onclick="installPWA()">
+      Install AutoVideo App on Phone
+    </button>
+
     <main class="content">
-      <!-- Platform Overview -->
-      <section class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">YouTube</span>
-          <strong class="stat-val">6 / day</strong>
-          <span class="stat-sub">3 Long + 3 Shorts</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Kick VOD</span>
-          <strong class="stat-val">3 / day</strong>
-          <span class="stat-sub">5m RTMP Stream</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Facebook</span>
-          <strong class="stat-val">3 / day</strong>
-          <span class="stat-sub">1–1.5m Reels</span>
-        </div>
-      </section>
-
-      <!-- Install Banner (shown when browser supports direct install) -->
-      <button id="installBtn" class="install-banner hidden" onclick="installPWA()">
-        Install AutoVideo App on Phone
-      </button>
-
-      <!-- Tab: Studio -->
-      <section id="tab-studio" class="tab-panel active">
+      <!-- Tab: Home (Platforms: YouTube, Kick, Facebook) -->
+      <section id="tab-home" class="tab-panel active">
         <div class="card">
           <div class="card-head">
-            <h2>Daily 7:30 AM Auto-Upload</h2>
-            <span id="scheduleStateBadge" class="live-dot">Checking...</span>
+            <h2>Your Platforms</h2>
+            <span id="scheduleStateBadge" class="live-dot">ACTIVE (Daily)</span>
           </div>
-          <p class="hint">Runs automatically every day at 7:30 AM IST forever until you pause it.</p>
-          <div class="toggle-row">
-            <button id="btnEnableCron" class="btn-chip" onclick="setWorkflowState(true)">Resume Daily 7:30 AM</button>
-            <button id="btnDisableCron" class="btn-chip btn-danger" onclick="setWorkflowState(false)">Pause Daily 7:30 AM</button>
+          <p class="hint">Tap any platform to review uploaded videos and chat with AI to customize its content.</p>
+
+          <div class="platform-list">
+            <button class="platform-card yt" onclick="openPlatform('youtube')">
+              <div>
+                <strong>YouTube</strong>
+                <span>@ran_n_vlogs • 6 videos/day (3 Long + 3 Shorts)</span>
+              </div>
+              <span class="arrow">Open &rarr;</span>
+            </button>
+
+            <button class="platform-card kick" onclick="openPlatform('kick')">
+              <div>
+                <strong>Kick</strong>
+                <span>ran-n-vlogs • 3 videos/day (5m RTMP VOD)</span>
+              </div>
+              <span class="arrow">Open &rarr;</span>
+            </button>
+
+            <button class="platform-card fb" onclick="openPlatform('facebook')">
+              <div>
+                <strong>Facebook</strong>
+                <span>Page 61584250497585 • 3 Reels/day (1–1.5m)</span>
+              </div>
+              <span class="arrow">Open &rarr;</span>
+            </button>
           </div>
         </div>
 
         <div class="card" style="margin-top: 12px;">
           <div class="card-head">
-            <h2>Quick Launch (Manual)</h2>
-            <span class="live-dot">Cloud Ready</span>
+            <h2>Daily 7:30 AM IST Schedule</h2>
           </div>
-          <p class="hint">Runs on GitHub Actions even when your PC is completely turned off.</p>
-          <div class="btn-stack">
+          <div class="toggle-row">
+            <button class="btn-chip" onclick="setWorkflowState(true)">Resume Daily 7:30 AM</button>
+            <button class="btn-chip btn-danger" onclick="setWorkflowState(false)">Pause Daily 7:30 AM</button>
+          </div>
+          <div class="btn-stack" style="margin-top: 6px;">
             <button class="btn btn-primary" onclick="triggerRun(true, false)">
               <span>Run 1-Video Demo (Live)</span>
-              <small>YouTube + Kick + FB</small>
+              <small>All Platforms</small>
             </button>
             <button class="btn btn-accent" onclick="triggerRun(false, false)">
               <span>Run Full Daily Batch</span>
-              <small>All 12 Videos</small>
-            </button>
-            <button class="btn btn-ghost" onclick="triggerRun(true, true)">
-              <span>Dry-Run Test</span>
-              <small>No Upload</small>
+              <small>12 Videos</small>
             </button>
           </div>
           <div id="actionStatus" class="status-msg"></div>
         </div>
       </section>
 
-      <!-- Tab: Runs -->
+      <!-- Platform Detail View (Review Videos + Individual AI Chat) -->
+      <section id="tab-platform" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <button class="btn-chip" onclick="backHome()">&larr; Back</button>
+            <h2 id="platformTitle">YouTube</h2>
+            <button class="btn-chip" onclick="loadPlatformData()">Refresh</button>
+          </div>
+
+          <div class="section-label">Uploaded Videos (Tap to Review)</div>
+          <div id="platformVideos" class="runs-list">
+            <p class="hint">Loading videos...</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 12px;">
+          <div class="card-head">
+            <h2 id="chatTitle">YouTube AI Content Chat</h2>
+            <span class="hint">Updates Cloud</span>
+          </div>
+          <div id="currentPromptBox" class="prompt-preview">Loading instructions...</div>
+          <div id="chatMessages" class="chat-box"></div>
+          <div class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="e.g. Make 3D Hinglish tech & mystery videos..." />
+            <button class="btn-chip btn-send" onclick="sendPlatformChat()">Send</button>
+          </div>
+          <div id="chatStatus" class="status-msg"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Cloud Runs -->
       <section id="tab-runs" class="tab-panel">
         <div class="card">
           <div class="card-head">
@@ -111,7 +141,7 @@
           <label>GitHub Owner / Repo
             <input id="ghRepo" type="text" placeholder="nikhilrana2715/Video-Automate" />
           </label>
-          <label>GitHub Personal Access Token (workflow scope)
+          <label>GitHub Personal Access Token (repo + workflow scope)
             <div class="input-row">
               <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx" />
               <button type="button" class="btn-chip" onclick="toggleToken()">Show</button>
@@ -124,7 +154,7 @@
     </main>
 
     <nav class="bottom-nav">
-      <button class="nav-btn active" onclick="switchTab('studio', this)">Studio</button>
+      <button class="nav-btn active" onclick="switchTab('home', this)">Platforms</button>
       <button class="nav-btn" onclick="switchTab('runs', this)">Cloud Runs</button>
       <button class="nav-btn" onclick="switchTab('settings', this)">Settings</button>
     </nav>

@@ -87,6 +87,19 @@ def _build_fallback_plan(topic: str, spec: FormatSpec) -> VideoPlan:
     )
 
 
+def _load_platform_instruction(target_format: TargetFormat) -> str:
+    from pathlib import Path
+    platform = "facebook" if "facebook" in target_format else ("youtube" if "youtube" in target_format else "kick")
+    cfg_path = Path(__file__).resolve().parent.parent / "config" / "platform_prompts.json"
+    if not cfg_path.exists():
+        return ""
+    try:
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        return data.get(platform, {}).get("system_instruction", "")
+    except Exception:
+        return ""
+
+
 def generate_video_plan(topic: str, target_format: TargetFormat, gemini_api_key: str = "") -> VideoPlan:
     """Generate script, title, description, hashtags, thumbnail headline, and scene prompts."""
     spec = FORMAT_SPECS[target_format]
@@ -94,14 +107,21 @@ def generate_video_plan(topic: str, target_format: TargetFormat, gemini_api_key:
         logger.info("GEMINI_API_KEY not set; using deterministic template for '%s' (%s)", topic, target_format)
         return _build_fallback_plan(topic, spec)
 
+    custom_instruction = _load_platform_instruction(target_format)
     try:
         from google import genai
 
         client = genai.Client(api_key=gemini_api_key)
         target_words = int((spec.target_seconds / 60.0) * 145)
         prompt = f"""
-Create a complete Hinglish (Hindi written in Roman/English script, just like viral Indian storytelling reels) video production plan in valid JSON for this trending topic: "{topic}".
+Create a complete Hinglish storytelling video production plan in valid JSON for this trending topic: "{topic}".
 Target format: {spec.name} ({spec.aspect_ratio}, target duration {spec.target_seconds} seconds).
+Creator custom instructions for this platform: {custom_instruction}
+
+CRITICAL LANGUAGE RULE for "narration_script":
+- Write the spoken narration in natural Indian Hinglish using Devanagari Hindi script for Hindi words and English script for common English words (example: "दोस्तों, 2026 में AI ने पूरी दुनिया को हिला दिया है! लेकिन क्या आप जानते हैं...").
+- NEVER write regional languages like Bengali, Tamil, or Telugu. Always adapt the topic into natural Hinglish storytelling.
+- Do NOT include stage directions, markdown, or speaker labels.
 
 Return ONLY a JSON object with these exact keys:
 - "title": catchy Hinglish/English SEO title under 90 characters
@@ -109,8 +129,8 @@ Return ONLY a JSON object with these exact keys:
 - "hashtags": list of 6 relevant hashtags starting with #
 - "tags": list of 8-12 SEO keywords
 - "thumbnail_headline": 3 to 5 punchy uppercase Hinglish words for the top hook banner (e.g. "2026 MEIN YEH KYA HUA?")
-- "narration_script": natural spoken-word Hinglish storytelling voiceover script (written in clean Devanagari Hindi or Hinglish so TTS pronounces it naturally) of approximately {target_words} words (no stage directions, no markdown, no speaker labels)
-- "visual_prompts": list of exactly {spec.scene_count} vivid, 2D-illustrated / stylized copyright-free scene prompts matching the narration progression
+- "narration_script": natural spoken-word Hinglish script of approximately {target_words} words following the critical language rule above
+- "visual_prompts": list of exactly {spec.scene_count} vivid 3D Pixar-style / 3D stylized CGI scene descriptions (no text overlays, copyright-free) matching the narration progression
 """
         response = client.models.generate_content(
             model="gemini-2.5-flash",
