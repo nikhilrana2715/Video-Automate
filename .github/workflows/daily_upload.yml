@@ -2,8 +2,8 @@ name: Daily AI Video Upload (7:30 AM IST)
 
 on:
   schedule:
-    # 7:30 AM IST = 02:00 UTC
-    - cron: "0 2 * * *"
+    # Check custom per-platform IST schedules every 15 minutes + 7:30 AM IST daily
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       test_one_each:
@@ -91,6 +91,9 @@ jobs:
             ARGS="$ARGS --dry-run"
           else
             ARGS="$ARGS --live"
+          fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="$ARGS --check-schedule"
           fi
           python -m src.main $ARGS
 

@@ -102,7 +102,23 @@ function setTheme(mode) {
 }
 
 function renderPlatformIcon(p) {
-  return `<div class="plat-icon" style="background:${p.bg};color:${p.fg};">${p.svg}</div>`;
+  const slugMap = {
+    youtube: "youtube",
+    kick: "kick",
+    facebook: "facebook",
+    instagram: "instagram",
+    x: "x",
+    threads: "threads",
+    linkedin: "linkedin",
+    tiktok: "tiktok",
+    snapchat: "snapchat",
+    pinterest: "pinterest",
+  };
+  const iconColor = p.fg === "#000000" || p.fg === "#050505" ? "000000" : "ffffff";
+  const slug = slugMap[p.id] || p.id;
+  return `<div class="plat-icon" style="background:${p.bg};color:${p.fg};">
+    <img src="https://cdn.simpleicons.org/${slug}/${iconColor}" alt="${p.name}" style="width:20px;height:20px;display:block;" onerror="this.outerHTML='${p.name[0]}'" />
+  </div>`;
 }
 
 function renderHomeChannels() {
@@ -223,6 +239,7 @@ async function loadMediaTargets() {
       const fileObj = await res.json();
       targetsSha = fileObj.sha;
       targetsData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
+      localStorage.setItem("targets_cache", JSON.stringify(targetsData));
       renderHomeChannels();
       renderMediaPlatforms();
       updateCountdown();
@@ -249,8 +266,10 @@ async function verifyAndSaveMediaTarget() {
     schedule_time: schedTime,
     daily_quota: quota,
   };
+  localStorage.setItem("targets_cache", JSON.stringify(targetsData));
   renderHomeChannels();
   renderMediaPlatforms();
+  updateCountdown();
   updateCountdown();
 
   if (!token) {
@@ -610,6 +629,10 @@ function updateCountdown() {
 
 window.addEventListener("DOMContentLoaded", () => {
   setTheme(localStorage.getItem("app_theme") || "dark");
+  try {
+    const cached = localStorage.getItem("targets_cache");
+    if (cached) targetsData = JSON.parse(cached);
+  } catch {}
   const { repo, token } = getConfig();
   document.getElementById("ghRepo").value = repo;
   document.getElementById("ghToken").value = token;

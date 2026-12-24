@@ -60,10 +60,13 @@ def record_topic(history_file: Path, topic: str, platform: str) -> None:
 PLATFORM_TOPIC_POOLS = {
     "youtube": [
         "Top 5 AI Tools Changing Daily Life in 2026",
+        "Motivational Story: How One Habit Can Transform Your Entire Year",
+        "Funny AI & Tech Fails That Will Make You Laugh Out Loud",
         "Space Discoveries Beyond Our Solar System Explained",
         "How Quantum Computers Will Change Internet Security",
+        "Funny Daily Life Moments Every Indian Relates To",
+        "Powerful Morning Motivation for Creators and Hustlers",
         "Future of Humanoid Robots in Everyday Homes",
-        "Electric vs Hydrogen Cars: Which Wins in 2027",
         "Ancient Engineering Mysteries Science Just Solved",
     ],
     "kick": [
