@@ -294,22 +294,64 @@ async function verifyAndSaveMediaTarget() {
   }
 }
 
+async function approveAndUpload(platform) {
+  if ("Notification" in window && Notification.permission === "default") {
+    await Notification.requestPermission();
+  }
+  const statusEl = document.getElementById("approveStatus");
+  if (statusEl) statusEl.textContent = `Approved! Uploading to ${platform} in the cloud...`;
+  await triggerRun(true, false, platform);
+  pollForUploadNotification(platform);
+}
+
+async function pollForUploadNotification(platform) {
+  const { repo, token } = getConfig();
+  if (!token) return;
+  let attempts = 0;
+  const timer = setInterval(async () => {
+    attempts += 1;
+    if (attempts > 30) {
+      clearInterval(timer);
+      return;
+    }
+    try {
+      const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=1`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+      });
+      const latest = (await res.json()).workflow_runs?.[0];
+      if (latest && latest.status === "completed") {
+        clearInterval(timer);
+        const msg = latest.conclusion === "success"
+          ? `Upload complete for ${platform}! (Run #${latest.run_number})`
+          : `Cloud run #${latest.run_number} finished with status: ${latest.conclusion}`;
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("AutoVideo Studio", { body: msg, icon: "./icon-192.png" });
+        }
+        const statusEl = document.getElementById("approveStatus");
+        if (statusEl) statusEl.textContent = msg;
+        loadRuns();
+      }
+    } catch {}
+  }, 15000);
+}
+
 async function generateAndPreviewMedia() {
   const pObj = PLATFORMS.find((p) => p.id === activeMediaPlatform) || { name: activeMediaPlatform };
   const cfg = targetsData[activeMediaPlatform] || {};
-  document.getElementById("mediaStatus").textContent = `Generating ${pObj.name} preview & triggering cloud job...`;
-  await triggerRun(true, false);
+  document.getElementById("mediaStatus").textContent = `Preview ready for ${pObj.name}. Review & tap Approve to upload.`;
 
-  document.getElementById("modalTitle").textContent = `${pObj.name} — Generated Preview`;
+  document.getElementById("modalTitle").textContent = `${pObj.name} — Review & Approve`;
   document.getElementById("modalBody").innerHTML = `
     <video class="yt-embed" controls playsinline autoplay muted preload="metadata" poster="./previews/sample_thumb.jpg">
       <source src="./previews/sample_preview.mp4" type="video/mp4" />
     </video>
     <div class="preview-box">
       <div style="color:var(--gold);font-weight:700;font-size:0.75rem;">${pObj.name} • ${cfg.identifier || "Unverified"} • ${cfg.schedule_time || "07:30"} IST</div>
-      <div style="font-size:0.95rem;font-weight:700;margin:6px 0;">Automation Journey: ${pObj.name} Daily Video Ready</div>
-      <div class="hint">This 3D Hindi video preview is queued for upload to <strong>${cfg.identifier || pObj.name}</strong>.</div>
+      <div style="font-size:0.95rem;font-weight:700;margin:6px 0;">Automation Journey: ${pObj.name} Video Ready</div>
+      <div class="hint">Review this 3D Hindi video, then tap <strong>Approve &amp; Upload Now</strong> to publish and receive a completion notification.</div>
     </div>
+    <button class="btn btn-accent" onclick="approveAndUpload('${activeMediaPlatform}')">Approve &amp; Upload Now</button>
+    <div id="approveStatus" class="status-msg"></div>
   `;
   document.getElementById("previewModal").classList.remove("hidden");
 }
@@ -547,7 +589,7 @@ async function setWorkflowState(enable) {
   }
 }
 
-async function triggerRun(testOneEach, dryRun) {
+async function triggerRun(testOneEach, dryRun, platformFilter = "") {
   const { repo, token } = getConfig();
   if (!token) {
     setStatus("Please add your GitHub Token in Settings first.");
