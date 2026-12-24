@@ -6,9 +6,9 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
-  "description": "Mobile studio controller for daily 7:30 AM IST AI video uploads to YouTube, Kick, and Facebook.",
+  "background_color": "#0b0a09",
+  "theme_color": "#0b0a09",
+  "description": "Creator studio controller for daily 7:30 AM IST automated video uploads to YouTube, Kick, and Facebook.",
   "icons": [
     {
       "src": "./icon-192.png",

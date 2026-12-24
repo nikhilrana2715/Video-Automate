@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime
 from pathlib import Path
 from typing import List
 
@@ -9,6 +10,16 @@ import feedparser
 import requests
 
 logger = logging.getLogger(__name__)
+
+AUTOMATION_JOURNEY_DEC_25_31 = {
+    "2026-12-25": "Automation Journey Day 1: How We Automated YouTube, WhatsApp & Facebook from Zero",
+    "2026-12-26": "Automation Journey Day 2: How AI Writes Hindi Scripts & 3D Videos Automatically",
+    "2026-12-27": "Automation Journey Day 3: How We Connected Cloud Cron at 7:30 AM (PC Off Automation)",
+    "2026-12-28": "Automation Journey Day 4: Automating WhatsApp Alerts & Mobile App Control",
+    "2026-12-29": "Automation Journey Day 5: Automating YouTube Shorts & Long Videos Without Editing",
+    "2026-12-30": "Automation Journey Day 6: Automating Facebook Reels & Multi-Platform Publishing",
+    "2026-12-31": "Automation Journey Day 7: Full 24/7 AI Media Empire Review & 2027 Roadmap",
+}
 
 FALLBACK_TOPICS = [
     "AI Breakthroughs Transforming Everyday Life in 2026",
@@ -47,9 +58,17 @@ def record_topic(history_file: Path, topic: str, platform: str) -> None:
 
 
 def fetch_trending_topics(count: int = 12, history_file: Path | None = None, geos: tuple[str, ...] = ("IN", "US")) -> List[str]:
-    """Fetch trending topics from Google Trends RSS, deduplicated against recent history."""
+    """Fetch trending topics from Google Trends RSS, prioritizing the Dec 25-31 Automation Journey series."""
+    today_key = datetime.now().strftime("%Y-%m-%d")
     recent = _load_recent_topics(history_file) if history_file else set()
     candidates: List[str] = []
+
+    if today_key in AUTOMATION_JOURNEY_DEC_25_31:
+        journey_topic = AUTOMATION_JOURNEY_DEC_25_31[today_key]
+        candidates.append(journey_topic)
+        for day_topic in AUTOMATION_JOURNEY_DEC_25_31.values():
+            if day_topic not in candidates:
+                candidates.append(day_topic)
 
     for geo in geos:
         url = f"https://trends.google.com/trending/rss?geo={geo}"

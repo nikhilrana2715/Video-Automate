@@ -27,6 +27,8 @@ class Settings(BaseModel):
 
     # AI & Video generation
     gemini_api_key: str = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    minimax_api_key: str = Field(default_factory=lambda: os.getenv("MINIMAX_API_KEY", ""))
+    hailuo_model: str = Field(default_factory=lambda: os.getenv("HAILUO_MODEL", "MiniMax-Hailuo-02"))
     muse_api_key: str = Field(default_factory=lambda: os.getenv("MUSE_API_KEY", ""))
     muse_api_base_url: str = Field(default_factory=lambda: os.getenv("MUSE_API_BASE_URL", "https://api.mage.space/v1"))
     muse_model: str = Field(default_factory=lambda: os.getenv("MUSE_MODEL", "muse-video-2.0"))

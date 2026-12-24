@@ -119,14 +119,14 @@ function openScheduledPreview(idx) {
       <source src="./previews/sample_preview.mp4" type="video/mp4" />
     </video>
     <div class="preview-box">
-      <div style="color:#a5b4fc;font-weight:700;font-size:0.75rem;">${s.slot} • ${s.format}</div>
+      <div style="color:#d4a373;font-weight:700;font-size:0.75rem;">${s.slot} • ${s.format}</div>
       <div style="font-size:1rem;font-weight:700;margin:6px 0;">${s.title}</div>
       <div class="hint"><strong>Topic:</strong> ${s.topic}</div>
     </div>
     <div class="preview-box">
       <div class="section-label" style="margin-bottom:6px;">Hindi Voiceover Script</div>
       <div>${s.script}</div>
-      <div class="hint" style="margin-top:8px;color:#38bdf8;">${s.hashtags}</div>
+      <div class="hint" style="margin-top:8px;color:#d4a373;">${s.hashtags}</div>
     </div>
     <p class="hint">Want to change this topic or style? Close this preview and send instructions in the AI Chat below.</p>
   `;

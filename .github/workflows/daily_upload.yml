@@ -64,6 +64,8 @@ jobs:
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          HAILUO_MODEL: ${{ secrets.HAILUO_MODEL || 'MiniMax-Hailuo-02' }}
           MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
           MUSE_API_BASE_URL: ${{ secrets.MUSE_API_BASE_URL || 'https://api.mage.space/v1' }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL || 'muse-video-2.0' }}

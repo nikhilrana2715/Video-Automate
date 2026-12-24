@@ -103,10 +103,42 @@ def _sanitize_tts_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
-def _generate_voice_and_subtitles(plan: VideoPlan, spec: FormatSpec, work_dir: Path, voice: str) -> tuple[Path, Path, float]:
+def _synthesize_minimax_audio(text: str, api_key: str, audio_path: Path) -> bool:
+    """Synthesize natural Hindi/Hinglish speech using MiniMax speech-02-hd when MINIMAX_API_KEY is set."""
+    if not api_key:
+        return False
+    try:
+        res = requests.post(
+            "https://api.minimax.io/v1/t2a_v2",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "model": "speech-02-hd",
+                "text": text,
+                "stream": False,
+                "voice_setting": {"voice_id": "Hindi_Male_Narrator", "speed": 1.0, "vol": 1.0},
+                "audio_setting": {"sample_rate": 32000, "bitrate": 128000, "format": "mp3"},
+            },
+            timeout=60,
+        )
+        data = res.json()
+        hex_audio = (data.get("data") or {}).get("audio")
+        if hex_audio:
+            audio_path.write_bytes(bytes.fromhex(hex_audio))
+            return True
+    except Exception as exc:
+        logger.warning("MiniMax audio failed (%s); falling back to edge-tts.", exc)
+    return False
+
+
+def _generate_voice_and_subtitles(plan: VideoPlan, spec: FormatSpec, work_dir: Path, voice: str, minimax_api_key: str = "") -> tuple[Path, Path, float]:
     audio_path = work_dir / "narration.mp3"
     srt_path = work_dir / "subtitles.srt"
     clean_script = _sanitize_tts_text(plan.narration_script)
+    if _synthesize_minimax_audio(clean_script, minimax_api_key, audio_path):
+        duration = _probe_duration(audio_path)
+        if duration > 1.0:
+            _write_even_srt(clean_script, duration, srt_path)
+            return audio_path, srt_path, duration
     voices_to_try = [voice, "hi-IN-SwaraNeural", "hi-IN-MadhurNeural", "en-IN-PrabhatNeural"]
     seen: set[str] = set()
     for v in voices_to_try:
@@ -145,6 +177,39 @@ def _generate_voice_and_subtitles(plan: VideoPlan, spec: FormatSpec, work_dir: P
     )
     _write_even_srt(plan.narration_script, duration, srt_path)
     return audio_path, srt_path, duration
+
+
+def _generate_hailuo_clip(prompt: str, spec: FormatSpec, settings: Settings, out_path: Path) -> bool:
+    """Generate 3D animated video clip via MiniMax Hailuo when MINIMAX_API_KEY is configured."""
+    if not settings.minimax_api_key:
+        return False
+    headers = {"Authorization": f"Bearer {settings.minimax_api_key}", "Content-Type": "application/json"}
+    try:
+        submit = requests.post(
+            "https://api.minimax.io/v1/video_generation",
+            headers=headers,
+            json={"model": settings.hailuo_model, "prompt": f"3D Pixar-style animation, {prompt}", "duration": 6},
+            timeout=30,
+        )
+        submit.raise_for_status()
+        task_id = submit.json().get("task_id")
+        if not task_id:
+            return False
+        for _ in range(36):
+            time.sleep(10)
+            poll = requests.get(f"https://api.minimax.io/v1/query/video_generation?task_id={task_id}", headers=headers, timeout=20)
+            info = poll.json()
+            if info.get("status") == "Success" and info.get("file_id"):
+                f_res = requests.get(f"https://api.minimax.io/v1/files/retrieve?file_id={info['file_id']}", headers=headers, timeout=20)
+                dl_url = (f_res.json().get("file") or {}).get("download_url")
+                if dl_url:
+                    out_path.write_bytes(requests.get(dl_url, timeout=60).content)
+                    return True
+            if info.get("status") == "Fail":
+                return False
+    except Exception as exc:
+        logger.warning("Hailuo video generation failed (%s); falling back.", exc)
+    return False
 
 
 def _generate_muse_clip(prompt: str, spec: FormatSpec, settings: Settings, out_path: Path) -> bool:
@@ -341,7 +406,9 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
     work_dir.mkdir(parents=True, exist_ok=True)
     spec = FORMAT_SPECS[plan.target_format]
 
-    audio_path, srt_path, audio_duration = _generate_voice_and_subtitles(plan, spec, work_dir, settings.tts_voice)
+    audio_path, srt_path, audio_duration = _generate_voice_and_subtitles(
+        plan, spec, work_dir, settings.tts_voice, minimax_api_key=settings.minimax_api_key
+    )
     # Match video duration tightly to spoken audio so subtitles never drift ahead of voice
     target_duration = max(min(audio_duration, float(spec.max_seconds)), 8.0)
 
@@ -354,7 +421,7 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
         if idx > 0:
             time.sleep(5.0)  # Pollinations free tier needs ~5s spacing to avoid 429 rate limits
         clip_path = work_dir / f"clip_{idx:02d}.mp4"
-        if not _generate_muse_clip(prompt, spec, settings, clip_path):
+        if not _generate_hailuo_clip(prompt, spec, settings, clip_path) and not _generate_muse_clip(prompt, spec, settings, clip_path):
             _create_fallback_clip(
                 prompt,
                 spec,
