@@ -29,10 +29,9 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
-
-concurrency:
-  group: autovideo-daily
-  cancel-in-progress: false
+    concurrency:
+      group: autovideo-daily
+      cancel-in-progress: false
 
     steps:
       - name: Checkout repository
