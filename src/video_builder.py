@@ -213,6 +213,10 @@ def _generate_3d_scene_image(prompt: str, spec: FormatSpec, settings: Settings, 
         resp = requests.get(url, timeout=45)
         if resp.status_code == 200 and len(resp.content) > 10_000:
             out_png.write_bytes(resp.content)
+            # Crop bottom 6% to remove corner watermark cleanly
+            tmp = Image.open(out_png).convert("RGB")
+            w, h = tmp.size
+            tmp.crop((0, 0, w, int(h * 0.93))).resize((spec.width, spec.height)).save(out_png)
             return True
     except Exception as exc:
         logger.debug("Pollinations 3D generation failed (%s); using 3D-shaded backdrop.", exc)
@@ -378,11 +382,7 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
     )
 
     final_video = work_dir / f"{plan.target_format}_final.mp4"
-    margin_v = 180 if spec.aspect_ratio == "9:16" else 60
-    sub_style = (
-        f"FontName=Arial,FontSize=18,PrimaryColour=&H00FFFFFF,"
-        f"OutlineColour=&H00000000,BorderStyle=3,Outline=2,Alignment=2,MarginV={margin_v}"
-    )
+    # Render clean 3D video + Hindi voiceover + subtle copyright-free ambient pad (no burned-in text boxes over characters)
     subprocess.run(
         [
             "ffmpeg",
@@ -391,12 +391,18 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
             raw_video.name,
             "-i",
             audio_path.name,
-            "-vf",
-            f"subtitles={srt_path.name}:force_style='{sub_style}'",
+            "-f",
+            "lavfi",
+            "-i",
+            f"sine=frequency=174:duration={target_duration:.2f},volume=0.018",
+            "-filter_complex",
+            "[1:a][2:a]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+            "-map",
+            "0:v",
+            "-map",
+            "[aout]",
             "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
+            "copy",
             "-c:a",
             "aac",
             "-b:a",

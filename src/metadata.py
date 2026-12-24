@@ -119,8 +119,8 @@ Target format: {spec.name} ({spec.aspect_ratio}, target duration {spec.target_se
 Creator custom instructions for this platform: {custom_instruction}
 
 CRITICAL LANGUAGE RULE for "narration_script":
-- Write the spoken narration in natural Indian Hinglish using Devanagari Hindi script for Hindi words and English script for common English words (example: "दोस्तों, 2026 में AI ने पूरी दुनिया को हिला दिया है! लेकिन क्या आप जानते हैं...").
-- NEVER write regional languages like Bengali, Tamil, or Telugu. Always adapt the topic into natural Hinglish storytelling.
+- Write the ENTIRE spoken narration in 100% pure, natural spoken Hindi using Devanagari script ONLY (even English words/names must be written phonetically in Devanagari, e.g., "एआई", "टेक्नोलॉजी", "हॉकिन्स", "स्ट्रेंजर थिंग्स", "वीडियो") so the Hindi neural voice pronounces every single word smoothly and naturally with zero accent glitches.
+- NEVER write Latin/English letters inside "narration_script", and NEVER use Bengali, Tamil, or Telugu.
 - Do NOT include stage directions, markdown, or speaker labels.
 
 Return ONLY a JSON object with these exact keys:
