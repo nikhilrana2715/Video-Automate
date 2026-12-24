@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0a09" />
+  <meta id="themeColorMeta" name="theme-color" content="#0b0a09" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>AutoVideo Studio</title>
@@ -19,7 +19,7 @@
         <img src="icon-192.png" alt="AutoVideo" class="brand-logo" />
         <div>
           <h1>AutoVideo Studio</h1>
-          <p class="subtitle">@ran_n_vlogs • Pro Cloud Suite</p>
+          <p class="subtitle">@ran_n_vlogs • Creator Suite</p>
         </div>
       </div>
       <div class="countdown-pill" id="countdownPill">07:30 IST</div>
@@ -30,44 +30,44 @@
     </button>
 
     <main class="content">
-      <!-- Tab: Home (Platforms: YouTube, Kick, Facebook) -->
+      <!-- Tab 1: Channels (Main Page: YouTube, Kick, Facebook) -->
       <section id="tab-home" class="tab-panel active">
         <div class="card">
           <div class="card-head">
             <h2>Connected Channels</h2>
             <span id="scheduleStateBadge" class="live-dot">ACTIVE (Daily)</span>
           </div>
-          <p class="hint">Select a channel to preview scheduled videos, watch uploads, or customize its AI content via chat.</p>
+          <p class="hint">Tap any channel to preview scheduled videos, watch uploads, or customize its AI content via chat.</p>
 
           <div class="platform-list">
-            <button class="platform-card yt" onclick="openPlatform('youtube')">
+            <button class="platform-card" onclick="openPlatform('youtube')">
               <div class="plat-left">
                 <div class="plat-icon yt-bg">▶</div>
                 <div>
                   <strong>YouTube</strong>
-                  <span>@ran_n_vlogs • 6/day (3 Long + 3 Shorts)</span>
+                  <span id="homeYtLabel">@ran_n_vlogs • 6/day (3 Long + 3 Shorts)</span>
                 </div>
               </div>
               <span class="arrow">Open &rarr;</span>
             </button>
 
-            <button class="platform-card kick" onclick="openPlatform('kick')">
+            <button class="platform-card" onclick="openPlatform('kick')">
               <div class="plat-left">
                 <div class="plat-icon kick-bg">K</div>
                 <div>
                   <strong>Kick</strong>
-                  <span>ran-n-vlogs • 3/day (5m RTMP VOD)</span>
+                  <span id="homeKickLabel">ran-n-vlogs • 3/day (5m RTMP VOD)</span>
                 </div>
               </div>
               <span class="arrow">Open &rarr;</span>
             </button>
 
-            <button class="platform-card fb" onclick="openPlatform('facebook')">
+            <button class="platform-card" onclick="openPlatform('facebook')">
               <div class="plat-left">
                 <div class="plat-icon fb-bg">f</div>
                 <div>
                   <strong>Facebook</strong>
-                  <span>Page 61584250497585 • 3 Reels/day</span>
+                  <span id="homeFbLabel">ID 61584250497585 • 3 Reels/day</span>
                 </div>
               </div>
               <span class="arrow">Open &rarr;</span>
@@ -97,7 +97,86 @@
         </div>
       </section>
 
-      <!-- Platform Detail View (Scheduled Preview + Uploaded Videos + Individual AI Chat) -->
+      <!-- Tab 2: Media (YouTube, Kick, Facebook, Instagram — Paste ID/Link, Verify & Generate) -->
+      <section id="tab-media" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h2>Media &amp; Target Accounts</h2>
+            <span class="badge-soft">4 Platforms</span>
+          </div>
+          <p class="hint">Select a platform to paste a channel link or user ID, verify it, and switch your upload target anytime.</p>
+
+          <div class="platform-list">
+            <button class="platform-card" onclick="openMediaTarget('youtube')">
+              <div class="plat-left">
+                <div class="plat-icon yt-bg">▶</div>
+                <div>
+                  <strong>YouTube</strong>
+                  <span id="mediaYtSub">Target: @ran_n_vlogs</span>
+                </div>
+              </div>
+              <span class="arrow">Configure &rarr;</span>
+            </button>
+
+            <button class="platform-card" onclick="openMediaTarget('kick')">
+              <div class="plat-left">
+                <div class="plat-icon kick-bg">K</div>
+                <div>
+                  <strong>Kick</strong>
+                  <span id="mediaKickSub">Target: ran-n-vlogs</span>
+                </div>
+              </div>
+              <span class="arrow">Configure &rarr;</span>
+            </button>
+
+            <button class="platform-card" onclick="openMediaTarget('facebook')">
+              <div class="plat-left">
+                <div class="plat-icon fb-bg">f</div>
+                <div>
+                  <strong>Facebook</strong>
+                  <span id="mediaFbSub">Target: 61584250497585</span>
+                </div>
+              </div>
+              <span class="arrow">Configure &rarr;</span>
+            </button>
+
+            <button class="platform-card" onclick="openMediaTarget('instagram')">
+              <div class="plat-left">
+                <div class="plat-icon ig-bg">IG</div>
+                <div>
+                  <strong>Instagram</strong>
+                  <span id="mediaIgSub">Tap to link Instagram ID</span>
+                </div>
+              </div>
+              <span class="arrow">Configure &rarr;</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Media Target Detail View (Paste URL/ID -> Verify -> Generate Video) -->
+      <section id="tab-media-detail" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <button class="btn-chip nowrap" onclick="backMedia()">&larr; Back</button>
+            <h2 id="mediaDetailTitle" class="title-truncate">YouTube Target</h2>
+            <span id="mediaVerifiedBadge" class="live-dot">Verified</span>
+          </div>
+
+          <label>Paste Channel Link or User ID
+            <input id="mediaUrlInput" type="text" placeholder="https://www.youtube.com/@your_channel" />
+          </label>
+          <div id="mediaParsedInfo" class="prompt-preview">Extracted ID: -</div>
+
+          <div class="toggle-row">
+            <button class="btn btn-primary" onclick="verifyAndSaveMediaTarget()">Verify &amp; Save</button>
+            <button class="btn btn-accent" onclick="triggerRun(true, false)">Generate Video</button>
+          </div>
+          <div id="mediaStatus" class="status-msg"></div>
+        </div>
+      </section>
+
+      <!-- Channel Detail View (Scheduled Preview + Uploaded Videos + Individual AI Chat) -->
       <section id="tab-platform" class="tab-panel">
         <div class="card">
           <div class="card-head">
@@ -132,7 +211,7 @@
         </div>
       </section>
 
-      <!-- Tab: Cloud Runs -->
+      <!-- Tab 3: Cloud Runs -->
       <section id="tab-runs" class="tab-panel">
         <div class="card">
           <div class="card-head">
@@ -145,9 +224,20 @@
         </div>
       </section>
 
-      <!-- Tab: Settings -->
+      <!-- Tab 4: Settings (Theme Toggle + Cloud Connection) -->
       <section id="tab-settings" class="tab-panel">
         <div class="card">
+          <div class="card-head">
+            <h2>Appearance</h2>
+            <span id="themeLabel" class="badge-soft">Dark Mode</span>
+          </div>
+          <div class="toggle-row">
+            <button id="btnDarkTheme" class="btn-chip" onclick="setTheme('dark')">Dark Obsidian</button>
+            <button id="btnLightTheme" class="btn-chip" onclick="setTheme('light')">Light Ivory</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 12px;">
           <div class="card-head">
             <h2>Cloud Connection</h2>
             <span class="hint">Saved locally on phone</span>
@@ -180,6 +270,7 @@
 
     <nav class="bottom-nav">
       <button class="nav-btn active" onclick="switchTab('home', this)">Channels</button>
+      <button class="nav-btn" onclick="switchTab('media', this)">Media</button>
       <button class="nav-btn" onclick="switchTab('runs', this)">Cloud Runs</button>
       <button class="nav-btn" onclick="switchTab('settings', this)">Settings</button>
     </nav>

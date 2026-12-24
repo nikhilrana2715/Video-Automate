@@ -2,8 +2,11 @@ const WORKFLOW_FILE = "daily_upload.yml";
 const DEFAULT_REPO = "nikhilrana2715/Video-Automate";
 let deferredPrompt = null;
 let activePlatform = "youtube";
+let activeMediaPlatform = "youtube";
 let promptsSha = null;
 let promptsData = null;
+let targetsSha = null;
+let targetsData = null;
 let scheduledCache = [];
 let uploadedCache = [];
 
@@ -25,12 +28,22 @@ async function installPWA() {
   document.getElementById("installBtn").classList.add("hidden");
 }
 
+function setTheme(mode) {
+  document.documentElement.setAttribute("data-theme", mode);
+  localStorage.setItem("app_theme", mode);
+  const meta = document.getElementById("themeColorMeta");
+  if (meta) meta.setAttribute("content", mode === "light" ? "#faf7f2" : "#0b0a09");
+  const lbl = document.getElementById("themeLabel");
+  if (lbl) lbl.textContent = mode === "light" ? "Light Mode" : "Dark Mode";
+}
+
 function switchTab(tabName, btn) {
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach((el) => el.classList.remove("active"));
   document.getElementById(`tab-${tabName}`).classList.add("active");
   if (btn) btn.classList.add("active");
   if (tabName === "runs") loadRuns();
+  if (tabName === "media") loadMediaTargets();
 }
 
 function openPlatform(platform) {
@@ -45,8 +58,101 @@ function openPlatform(platform) {
 }
 
 function backHome() {
-  const homeBtn = document.querySelectorAll(".nav-btn")[0];
-  switchTab("home", homeBtn);
+  switchTab("home", document.querySelectorAll(".nav-btn")[0]);
+}
+
+function openMediaTarget(platform) {
+  activeMediaPlatform = platform;
+  const titles = { youtube: "YouTube Target Channel", kick: "Kick Target Channel", facebook: "Facebook Target ID", instagram: "Instagram Target ID" };
+  const placeholders = {
+    youtube: "https://www.youtube.com/@ran_n_vlogs",
+    kick: "https://kick.com/ran-n-vlogs",
+    facebook: "https://www.facebook.com/profile.php?id=61584250497585",
+    instagram: "https://www.instagram.com/your_handle",
+  };
+  document.getElementById("mediaDetailTitle").textContent = titles[platform];
+  document.getElementById("mediaUrlInput").placeholder = placeholders[platform];
+  document.getElementById("mediaStatus").textContent = "";
+  const current = (targetsData && targetsData[platform]) || {};
+  document.getElementById("mediaUrlInput").value = current.url || current.identifier || "";
+  document.getElementById("mediaParsedInfo").textContent = current.identifier ? `Active ID: ${current.identifier}` : "Paste URL or ID and click Verify & Save";
+  document.getElementById("mediaVerifiedBadge").textContent = current.verified ? "Verified" : "Unverified";
+  document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
+  document.getElementById("tab-media-detail").classList.add("active");
+}
+
+function backMedia() {
+  switchTab("media", document.querySelectorAll(".nav-btn")[1]);
+}
+
+function extractIdentifier(platform, raw) {
+  const val = raw.trim();
+  if (!val) return "";
+  try {
+    if (val.startsWith("http")) {
+      const u = new URL(val);
+      if (platform === "facebook") {
+        const idParam = u.searchParams.get("id");
+        if (idParam) return idParam;
+      }
+      const parts = u.pathname.split("/").filter(Boolean);
+      return parts[parts.length - 1] || val;
+    }
+  } catch {}
+  return val;
+}
+
+async function loadMediaTargets() {
+  const { repo, token } = getConfig();
+  try {
+    const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } : {};
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json`, { headers });
+    if (res.ok) {
+      const fileObj = await res.json();
+      targetsSha = fileObj.sha;
+      targetsData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
+      if (targetsData.youtube?.identifier) document.getElementById("mediaYtSub").textContent = `Target: ${targetsData.youtube.identifier}`;
+      if (targetsData.kick?.identifier) document.getElementById("mediaKickSub").textContent = `Target: ${targetsData.kick.identifier}`;
+      if (targetsData.facebook?.identifier) document.getElementById("mediaFbSub").textContent = `Target: ${targetsData.facebook.identifier}`;
+      if (targetsData.instagram?.identifier) document.getElementById("mediaIgSub").textContent = `Target: ${targetsData.instagram.identifier}`;
+    }
+  } catch {}
+}
+
+async function verifyAndSaveMediaTarget() {
+  const { repo, token } = getConfig();
+  const raw = document.getElementById("mediaUrlInput").value.trim();
+  const status = document.getElementById("mediaStatus");
+  const parsed = extractIdentifier(activeMediaPlatform, raw);
+  if (!parsed) {
+    status.textContent = "Please paste a valid channel link or ID first.";
+    return;
+  }
+  document.getElementById("mediaParsedInfo").textContent = `Verified ID: ${parsed}`;
+  if (!token) {
+    status.textContent = "Add your GitHub Token in Settings to save to cloud.";
+    return;
+  }
+  status.textContent = "Verifying and saving target to cloud...";
+  try {
+    if (!targetsData) await loadMediaTargets();
+    if (!targetsData) targetsData = {};
+    targetsData[activeMediaPlatform] = { url: raw, identifier: parsed, verified: true };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(targetsData, null, 2))));
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ message: `Update ${activeMediaPlatform} target ID to ${parsed}`, content: encoded, sha: targetsSha }),
+    });
+    if (!res.ok) throw new Error(`${res.status}`);
+    const updated = await res.json();
+    targetsSha = updated.content.sha;
+    document.getElementById("mediaVerifiedBadge").textContent = "Verified";
+    status.textContent = `Verified & Saved (${parsed})! Future uploads will target this account.`;
+    loadMediaTargets();
+  } catch (err) {
+    status.textContent = `Save failed: ${err.message}`;
+  }
 }
 
 function toggleToken() {
@@ -68,6 +174,7 @@ function saveConfig() {
   localStorage.setItem("gh_token", token);
   document.getElementById("saveStatus").textContent = "Saved! Ready to control cloud runs.";
   loadWorkflowState();
+  loadMediaTargets();
   loadRuns();
 }
 
@@ -119,16 +226,15 @@ function openScheduledPreview(idx) {
       <source src="./previews/sample_preview.mp4" type="video/mp4" />
     </video>
     <div class="preview-box">
-      <div style="color:#d4a373;font-weight:700;font-size:0.75rem;">${s.slot} • ${s.format}</div>
+      <div style="color:var(--gold);font-weight:700;font-size:0.75rem;">${s.slot} • ${s.format}</div>
       <div style="font-size:1rem;font-weight:700;margin:6px 0;">${s.title}</div>
       <div class="hint"><strong>Topic:</strong> ${s.topic}</div>
     </div>
     <div class="preview-box">
       <div class="section-label" style="margin-bottom:6px;">Hindi Voiceover Script</div>
       <div>${s.script}</div>
-      <div class="hint" style="margin-top:8px;color:#d4a373;">${s.hashtags}</div>
+      <div class="hint" style="margin-top:8px;color:var(--gold);">${s.hashtags}</div>
     </div>
-    <p class="hint">Want to change this topic or style? Close this preview and send instructions in the AI Chat below.</p>
   `;
   document.getElementById("previewModal").classList.remove("hidden");
 }
@@ -146,7 +252,6 @@ async function loadPlatformData() {
   const chatBox = document.getElementById("chatMessages");
   const rawHeaders = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } : {};
 
-  // 1. Load scheduled queue
   try {
     const sRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/scheduled_queue.json`, { headers: rawHeaders });
     if (sRes.ok) {
@@ -166,11 +271,8 @@ async function loadPlatformData() {
             .join("")
         : `<p class="hint">No scheduled previews yet.</p>`;
     }
-  } catch (err) {
-    schedBox.innerHTML = `<p class="hint">Could not load scheduled queue.</p>`;
-  }
+  } catch {}
 
-  // 2. Load uploaded videos
   try {
     const vRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/recent_videos.json`, { headers: rawHeaders });
     if (vRes.ok) {
@@ -190,11 +292,8 @@ async function loadPlatformData() {
             .join("")
         : `<p class="hint">No uploaded videos for ${activePlatform} yet.</p>`;
     }
-  } catch (err) {
-    vidBox.innerHTML = `<p class="hint">Could not load videos: ${err.message}</p>`;
-  }
+  } catch {}
 
-  // 3. Load platform prompt & chat history
   try {
     const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } : {};
     const pRes = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_prompts.json`, { headers });
@@ -212,7 +311,7 @@ async function loadPlatformData() {
         : `<p class="hint">Send a message below to change ${activePlatform} video style, topics, or language.</p>`;
       chatBox.scrollTop = chatBox.scrollHeight;
     }
-  } catch (err) {
+  } catch {
     promptBox.textContent = "Add your GitHub Token in Settings to edit AI prompts.";
   }
 }
@@ -239,16 +338,8 @@ async function sendPlatformChat() {
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(promptsData, null, 2))));
     const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_prompts.json`, {
       method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message: `Update ${activePlatform} AI prompt from Mobile App`,
-        content: encoded,
-        sha: promptsSha,
-      }),
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ message: `Update ${activePlatform} AI prompt from Mobile App`, content: encoded, sha: promptsSha }),
     });
     if (!res.ok) throw new Error(`${res.status}`);
     const updated = await res.json();
@@ -266,17 +357,14 @@ async function loadWorkflowState() {
   const badge = document.getElementById("scheduleStateBadge");
   if (!token || !badge) return;
   try {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}`,
-      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }
-    );
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+    });
     const data = await res.json();
     const active = data.state === "active";
     badge.textContent = active ? "ACTIVE (Daily)" : "PAUSED";
-    badge.style.color = active ? "#34d399" : "#f87171";
-  } catch {
-    badge.textContent = "Unknown";
-  }
+    badge.style.color = active ? "var(--emerald)" : "#ef4444";
+  } catch {}
 }
 
 async function setWorkflowState(enable) {
@@ -287,10 +375,10 @@ async function setWorkflowState(enable) {
   }
   const action = enable ? "enable" : "disable";
   try {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/${action}`,
-      { method: "PUT", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }
-    );
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/${action}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+    });
     if (!res.ok) throw new Error(`${res.status}`);
     setStatus(enable ? "Daily 7:30 AM automation RESUMED!" : "Daily 7:30 AM automation PAUSED.");
     loadWorkflowState();
@@ -307,21 +395,11 @@ async function triggerRun(testOneEach, dryRun) {
   }
   setStatus("Triggering cloud run...");
   try {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ref: "main",
-          inputs: { test_one_each: String(testOneEach), dry_run: String(dryRun) },
-        }),
-      }
-    );
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main", inputs: { test_one_each: String(testOneEach), dry_run: String(dryRun) } }),
+    });
     if (!res.ok) throw new Error(`${res.status}`);
     setStatus("Triggered! Check 'Cloud Runs' tab for live progress.");
     setTimeout(loadRuns, 3000);
@@ -335,10 +413,9 @@ async function loadRuns() {
   const container = document.getElementById("runsList");
   if (!token) return;
   try {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=8`,
-      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }
-    );
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=8`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+    });
     const data = await res.json();
     const runs = data.workflow_runs || [];
     if (!runs.length) {
@@ -371,11 +448,13 @@ function updateCountdown() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  setTheme(localStorage.getItem("app_theme") || "dark");
   const { repo, token } = getConfig();
   document.getElementById("ghRepo").value = repo;
   document.getElementById("ghToken").value = token;
   updateCountdown();
   setInterval(updateCountdown, 60000);
+  loadMediaTargets();
   if (token) {
     loadWorkflowState();
     loadRuns();

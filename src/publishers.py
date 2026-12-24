@@ -45,6 +45,21 @@ def _get_youtube_service(settings: Settings):
     return build("youtube", "v3", credentials=creds)
 
 
+def _load_platform_target(root_dir: Path, platform: str, default_id: str) -> str:
+    import json
+
+    cfg = root_dir / "config" / "platform_targets.json"
+    if cfg.exists():
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+            val = (data.get(platform) or {}).get("identifier", "").strip()
+            if val:
+                return val
+        except Exception:
+            pass
+    return default_id
+
+
 def publish_youtube(plan: VideoPlan, assets: BuiltAssets, settings: Settings) -> str:
     if settings.dry_run:
         logger.info(
@@ -119,7 +134,8 @@ def publish_facebook_reel(plan: VideoPlan, assets: BuiltAssets, settings: Settin
     if not settings.facebook_page_access_token:
         raise ValueError("FACEBOOK_PAGE_ACCESS_TOKEN is missing in .env")
 
-    base = f"https://graph.facebook.com/{settings.facebook_graph_version}/{settings.facebook_page_id}/video_reels"
+    target_page_id = _load_platform_target(settings.root_dir, "facebook", settings.facebook_page_id)
+    base = f"https://graph.facebook.com/{settings.facebook_graph_version}/{target_page_id}/video_reels"
     # Step 1: Initialize upload session
     init_res = requests.post(
         base,

@@ -1,0 +1,22 @@
+{
+  "youtube": {
+    "url": "https://www.youtube.com/@ran_n_vlogs",
+    "identifier": "@ran_n_vlogs",
+    "verified": true
+  },
+  "kick": {
+    "url": "https://kick.com/ran-n-vlogs",
+    "identifier": "ran-n-vlogs",
+    "verified": true
+  },
+  "facebook": {
+    "url": "https://www.facebook.com/profile.php?id=61584250497585",
+    "identifier": "61584250497585",
+    "verified": false
+  },
+  "instagram": {
+    "url": "",
+    "identifier": "",
+    "verified": false
+  }
+}
