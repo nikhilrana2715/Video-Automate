@@ -1,4 +1,4 @@
-const CACHE_NAME = "autovideo-pwa-v2";
+const CACHE_NAME = "autovideo-pwa-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -25,5 +25,14 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.url.includes("api.github.com")) return;
-  event.respondWith(caches.match(event.request).then((res) => res || fetch(event.request)));
+  // Network-first so UI & manifest updates always appear immediately
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });
