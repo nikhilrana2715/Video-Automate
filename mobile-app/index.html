@@ -2,59 +2,120 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>AutoVideo Studio — @ran_n_vlogs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AutoVideo Studio</title>
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div>
-        <h1>AutoVideo Studio</h1>
-        <p class="subtitle">Daily 7:30 AM IST • FB, YouTube & Kick</p>
+      <div class="brand">
+        <img src="icon-192.png" alt="AutoVideo" class="brand-logo" />
+        <div>
+          <h1>AutoVideo Studio</h1>
+          <p class="subtitle">@ran_n_vlogs • Cloud Automation</p>
+        </div>
       </div>
-      <span id="scheduleBadge" class="badge">Cron: 07:30 IST</span>
+      <div class="countdown-pill" id="countdownPill">07:30 IST</div>
     </header>
 
-    <section class="card">
-      <h2>Quick Actions</h2>
-      <p class="hint">Triggers GitHub Actions in the cloud — works even when your PC is off.</p>
-      <div class="btn-grid">
-        <button id="btnDemo" class="btn btn-primary" onclick="triggerRun(true, false)">
-          Run 1-Video Demo (Live)
-        </button>
-        <button id="btnFull" class="btn btn-accent" onclick="triggerRun(false, false)">
-          Run Full Daily Batch (12 Videos)
-        </button>
-        <button id="btnDry" class="btn btn-secondary" onclick="triggerRun(true, true)">
-          Run Dry-Run Test (No Upload)
-        </button>
-      </div>
-      <div id="actionStatus" class="status-msg"></div>
-    </section>
+    <main class="content">
+      <!-- Platform Overview -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">YouTube</span>
+          <strong class="stat-val">6 / day</strong>
+          <span class="stat-sub">3 Long + 3 Shorts</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Kick VOD</span>
+          <strong class="stat-val">3 / day</strong>
+          <span class="stat-sub">5m RTMP Stream</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Facebook</span>
+          <strong class="stat-val">3 / day</strong>
+          <span class="stat-sub">1–1.5m Reels</span>
+        </div>
+      </section>
 
-    <section class="card">
-      <div class="row-between">
-        <h2>Recent Cloud Runs</h2>
-        <button class="btn-small" onclick="loadRuns()">Refresh</button>
-      </div>
-      <div id="runsList" class="runs-list">
-        <p class="hint">Connect your GitHub Repo & Token below to view live runs.</p>
-      </div>
-    </section>
+      <!-- Install Banner (shown when browser supports direct install) -->
+      <button id="installBtn" class="install-banner hidden" onclick="installPWA()">
+        Install AutoVideo App on Phone
+      </button>
 
-    <section class="card">
-      <h2>Cloud Connection (Saved on Phone)</h2>
-      <label>GitHub Owner / Repo
-        <input id="ghRepo" type="text" placeholder="username/automatic-video" />
-      </label>
-      <label>GitHub Personal Access Token (workflow scope)
-        <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx" />
-      </label>
-      <button class="btn btn-secondary" onclick="saveConfig()">Save Connection</button>
-    </section>
+      <!-- Tab: Studio -->
+      <section id="tab-studio" class="tab-panel active">
+        <div class="card">
+          <div class="card-head">
+            <h2>Quick Launch</h2>
+            <span class="live-dot">Cloud Ready</span>
+          </div>
+          <p class="hint">Runs on GitHub Actions even when your PC is completely turned off.</p>
+          <div class="btn-stack">
+            <button class="btn btn-primary" onclick="triggerRun(true, false)">
+              <span>Run 1-Video Demo (Live)</span>
+              <small>YouTube + Kick + FB</small>
+            </button>
+            <button class="btn btn-accent" onclick="triggerRun(false, false)">
+              <span>Run Full Daily Batch</span>
+              <small>All 12 Videos</small>
+            </button>
+            <button class="btn btn-ghost" onclick="triggerRun(true, true)">
+              <span>Dry-Run Test</span>
+              <small>No Upload</small>
+            </button>
+          </div>
+          <div id="actionStatus" class="status-msg"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Runs -->
+      <section id="tab-runs" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h2>Recent Cloud Runs</h2>
+            <button class="btn-chip" onclick="loadRuns()">Refresh</button>
+          </div>
+          <div id="runsList" class="runs-list">
+            <p class="hint">Connect your GitHub Repo & Token in Settings to view live runs.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Settings -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h2>Cloud Connection</h2>
+            <span class="hint">Saved locally on phone</span>
+          </div>
+          <label>GitHub Owner / Repo
+            <input id="ghRepo" type="text" placeholder="nikhilrana2715/Video-Automate" />
+          </label>
+          <label>GitHub Personal Access Token (workflow scope)
+            <div class="input-row">
+              <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx" />
+              <button type="button" class="btn-chip" onclick="toggleToken()">Show</button>
+            </div>
+          </label>
+          <button class="btn btn-primary" onclick="saveConfig()">Save Connection</button>
+          <div id="saveStatus" class="status-msg"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('studio', this)">Studio</button>
+      <button class="nav-btn" onclick="switchTab('runs', this)">Cloud Runs</button>
+      <button class="nav-btn" onclick="switchTab('settings', this)">Settings</button>
+    </nav>
   </div>
 
   <script src="app.js"></script>
