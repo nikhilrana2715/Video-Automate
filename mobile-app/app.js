@@ -88,15 +88,18 @@ function openUploadedPreview(idx) {
   const ytId = extractYouTubeId(v.url || "");
   if (ytId) {
     body.innerHTML = `
-      <iframe class="yt-embed" src="https://www.youtube.com/embed/${ytId}" allowfullscreen></iframe>
+      <iframe class="yt-embed" src="https://www.youtube.com/embed/${ytId}?playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
       <div class="preview-box">
         <div><strong>Format:</strong> ${v.format}</div>
         <div><strong>Topic:</strong> ${v.topic}</div>
-        <div style="margin-top:8px;"><a href="${v.url}" target="_blank" class="run-status status-uploaded">Open on YouTube &rarr;</a></div>
+        <div style="margin-top:10px;"><a href="${v.url}" target="_blank" class="run-status status-uploaded">Open on YouTube &rarr;</a></div>
       </div>
     `;
   } else {
     body.innerHTML = `
+      <video class="yt-embed" controls playsinline preload="metadata" poster="./previews/sample_thumb.jpg">
+        <source src="./previews/sample_preview.mp4" type="video/mp4" />
+      </video>
       <div class="preview-box">
         <div><strong>Format:</strong> ${v.format}</div>
         <div><strong>Topic:</strong> ${v.topic}</div>
@@ -112,13 +115,16 @@ function openScheduledPreview(idx) {
   if (!s) return;
   document.getElementById("modalTitle").textContent = "Scheduled Video Preview";
   document.getElementById("modalBody").innerHTML = `
+    <video class="yt-embed" controls playsinline preload="metadata" poster="./previews/sample_thumb.jpg">
+      <source src="./previews/sample_preview.mp4" type="video/mp4" />
+    </video>
     <div class="preview-box">
       <div style="color:#a5b4fc;font-weight:700;font-size:0.75rem;">${s.slot} • ${s.format}</div>
       <div style="font-size:1rem;font-weight:700;margin:6px 0;">${s.title}</div>
       <div class="hint"><strong>Topic:</strong> ${s.topic}</div>
     </div>
     <div class="preview-box">
-      <div class="section-label" style="margin-bottom:6px;">Hinglish Voiceover Script</div>
+      <div class="section-label" style="margin-bottom:6px;">Hindi Voiceover Script</div>
       <div>${s.script}</div>
       <div class="hint" style="margin-top:8px;color:#38bdf8;">${s.hashtags}</div>
     </div>

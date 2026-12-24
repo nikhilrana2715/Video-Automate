@@ -6,3 +6,4 @@ logs/
 __pycache__/
 *.pyc
 *.mp4
+!mobile-app/previews/*.mp4

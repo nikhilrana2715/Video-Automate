@@ -197,7 +197,7 @@ def _generate_muse_clip(prompt: str, spec: FormatSpec, settings: Settings, out_p
 
 
 def _generate_3d_scene_image(prompt: str, spec: FormatSpec, settings: Settings, out_png: Path) -> bool:
-    """Generate a 3D Pixar-style copyright-free scene image via Gemini Imagen or free Pollinations AI."""
+    """Generate a 3D Pixar-style copyright-free scene image via Gemini or Pollinations AI with retries."""
     full_prompt = f"3D Pixar-style CGI animated movie scene, vibrant cinematic lighting, ultra detailed, no text, no watermark: {prompt}"
     if settings.gemini_api_key:
         try:
@@ -205,37 +205,37 @@ def _generate_3d_scene_image(prompt: str, spec: FormatSpec, settings: Settings, 
             from google.genai import types
 
             client = genai.Client(api_key=settings.gemini_api_key)
-            res = client.models.generate_images(
-                model="imagen-3.0-generate-002",
-                prompt=full_prompt,
-                config=types.GenerateImagesConfig(
-                    number_of_images=1,
-                    aspect_ratio=spec.aspect_ratio,
-                ),
+            res = client.models.generate_content(
+                model="gemini-2.5-flash-image",
+                contents=full_prompt,
+                config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
             )
-            if res.generated_images:
-                out_png.write_bytes(res.generated_images[0].image.image_bytes)
+            for part in res.candidates[0].content.parts:
+                if part.inline_data and part.inline_data.data:
+                    out_png.write_bytes(part.inline_data.data)
+                    return True
+        except Exception as exc:
+            logger.debug("Gemini image generation unavailable (%s); using Pollinations 3D CGI.", exc)
+
+    from urllib.parse import quote
+
+    url = (
+        f"https://image.pollinations.ai/prompt/{quote(full_prompt)}"
+        f"?width={spec.width}&height={spec.height}&nologo=true&seed={abs(hash(prompt)) % 100000}"
+    )
+    for attempt in range(3):
+        try:
+            if attempt > 0:
+                time.sleep(2.5 * attempt)
+            resp = requests.get(url, timeout=45)
+            if resp.status_code == 200 and len(resp.content) > 10_000:
+                out_png.write_bytes(resp.content)
+                tmp = Image.open(out_png).convert("RGB")
+                w, h = tmp.size
+                tmp.crop((0, 0, w, int(h * 0.93))).resize((spec.width, spec.height)).save(out_png)
                 return True
         except Exception as exc:
-            logger.debug("Imagen unavailable (%s); trying Pollinations 3D CGI.", exc)
-
-    try:
-        from urllib.parse import quote
-
-        url = (
-            f"https://image.pollinations.ai/prompt/{quote(full_prompt)}"
-            f"?width={spec.width}&height={spec.height}&nologo=true&seed={abs(hash(prompt)) % 100000}"
-        )
-        resp = requests.get(url, timeout=45)
-        if resp.status_code == 200 and len(resp.content) > 10_000:
-            out_png.write_bytes(resp.content)
-            # Crop bottom 6% to remove corner watermark cleanly
-            tmp = Image.open(out_png).convert("RGB")
-            w, h = tmp.size
-            tmp.crop((0, 0, w, int(h * 0.93))).resize((spec.width, spec.height)).save(out_png)
-            return True
-    except Exception as exc:
-        logger.debug("Pollinations 3D generation failed (%s); using 3D-shaded backdrop.", exc)
+            logger.debug("Pollinations attempt %d failed (%s)", attempt + 1, exc)
     return False
 
 
@@ -351,6 +351,8 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
     per_clip = max(target_duration / max(len(plan.visual_prompts), 1), 4.0)
 
     for idx, prompt in enumerate(plan.visual_prompts):
+        if idx > 0:
+            time.sleep(5.0)  # Pollinations free tier needs ~5s spacing to avoid 429 rate limits
         clip_path = work_dir / f"clip_{idx:02d}.mp4"
         if not _generate_muse_clip(prompt, spec, settings, clip_path):
             _create_fallback_clip(
