@@ -309,8 +309,14 @@ def _create_fallback_clip(prompt: str, spec: FormatSpec, out_path: Path, duratio
     frame_img = out_path.with_suffix(".png")
     used_3d = bool(settings and _generate_3d_scene_image(prompt, spec, settings, frame_img))
 
+    # Guarantee zero blank gradient frames if at least one 3D CGI image was generated
+    existing_3d = sorted(out_path.parent.glob("clip_*.png"), key=lambda p: p.stat().st_size, reverse=True)
+    if not used_3d and existing_3d and existing_3d[0].stat().st_size > 100_000:
+        img = Image.open(existing_3d[0]).convert("RGB").resize((spec.width, spec.height))
+        used_3d = True
+
     if used_3d:
-        img = Image.open(frame_img).convert("RGB").resize((spec.width, spec.height))
+        img = img if "img" in locals() else Image.open(frame_img).convert("RGB").resize((spec.width, spec.height))
     else:
         base_hex = color_hex.replace("0x", "")
         r, g, b = int(base_hex[0:2], 16), int(base_hex[2:4], 16), int(base_hex[4:6], 16)

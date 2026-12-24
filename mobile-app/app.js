@@ -225,6 +225,7 @@ async function loadMediaTargets() {
       targetsData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
       renderHomeChannels();
       renderMediaPlatforms();
+      updateCountdown();
     }
   } catch {}
 }
@@ -250,6 +251,7 @@ async function verifyAndSaveMediaTarget() {
   };
   renderHomeChannels();
   renderMediaPlatforms();
+  updateCountdown();
 
   if (!token) {
     status.textContent = `Verified locally (${parsed}). Add GitHub Token in Settings to sync to cloud.`;
@@ -579,11 +581,31 @@ async function loadRuns() {
 }
 
 function updateCountdown() {
+  const pill = document.getElementById("countdownPill");
+  if (!pill) return;
   const now = new Date();
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 2, 0, 0));
-  if (now >= next) next.setUTCDate(next.getUTCDate() + 1);
-  const diffMs = next - now;
-  document.getElementById("countdownPill").textContent = `Next: ${Math.floor(diffMs / 3600000)}h ${Math.floor((diffMs % 3600000) / 60000)}m`;
+  const times = Object.values(targetsData || {})
+    .filter((c) => c && c.verified && c.schedule_time)
+    .map((c) => c.schedule_time);
+  if (!times.length) times.push("07:30");
+
+  let bestDiff = Infinity;
+  let bestLabel = "07:30";
+  for (const t of times) {
+    const [hh, mm] = t.split(":").map(Number);
+    if (Number.isNaN(hh) || Number.isNaN(mm)) continue;
+    // Convert IST (UTC+5:30) to UTC target today/tomorrow
+    const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hh - 5, mm - 30, 0));
+    while (target <= now) target.setUTCDate(target.getUTCDate() + 1);
+    const diff = target - now;
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestLabel = t;
+    }
+  }
+  const hrs = Math.floor(bestDiff / 3600000);
+  const mins = Math.floor((bestDiff % 3600000) / 60000);
+  pill.textContent = hrs > 0 ? `Next: ${hrs}h ${mins}m` : `Next: ${mins}m (${bestLabel})`;
 }
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -595,6 +617,7 @@ window.addEventListener("DOMContentLoaded", () => {
   setInterval(updateCountdown, 60000);
   renderHomeChannels();
   renderMediaPlatforms();
+  updateCountdown();
   loadMediaTargets();
   if (token) {
     loadWorkflowState();
