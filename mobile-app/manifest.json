@@ -1,0 +1,9 @@
+{
+  "name": "AutoVideo Studio",
+  "short_name": "AutoVideo",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "Mobile controller for daily 7:30 AM AI video uploads to Facebook, YouTube, and Kick."
+}

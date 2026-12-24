@@ -1,0 +1,101 @@
+name: Daily AI Video Upload (7:30 AM IST)
+
+on:
+  schedule:
+    # 7:30 AM IST = 02:00 UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      test_one_each:
+        description: "Run 1 demo video per platform/format instead of full daily quota"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      dry_run:
+        description: "Dry run (generate videos without uploading)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Restore YouTube OAuth credentials
+        env:
+          YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          mkdir -p credentials
+          if [ -n "$YOUTUBE_CLIENT_SECRET_JSON" ]; then
+            printf '%s' "$YOUTUBE_CLIENT_SECRET_JSON" > credentials/youtube_client_secret.json
+          fi
+          if [ -n "$YOUTUBE_TOKEN_JSON" ]; then
+            printf '%s' "$YOUTUBE_TOKEN_JSON" > credentials/youtube_token.json
+          fi
+
+      - name: Run Automatic Video Pipeline
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
+          MUSE_API_BASE_URL: ${{ secrets.MUSE_API_BASE_URL || 'https://api.mage.space/v1' }}
+          MUSE_MODEL: ${{ secrets.MUSE_MODEL || 'muse-video-2.0' }}
+          TTS_VOICE: ${{ secrets.TTS_VOICE || 'en-US-AndrewNeural' }}
+          YOUTUBE_CHANNEL_HANDLE: "@ran_n_vlogs"
+          YOUTUBE_PRIVACY_STATUS: "public"
+          FACEBOOK_PAGE_ID: "61584250497585"
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          KICK_RTMP_URL: "rtmps://fa723fc1b171.global-contribute.live-video.net/app/"
+          KICK_STREAM_KEY: ${{ secrets.KICK_STREAM_KEY }}
+          FACEBOOK_DAILY_SHORTS: "3"
+          YOUTUBE_DAILY_LONG: "3"
+          YOUTUBE_DAILY_SHORTS: "3"
+          KICK_DAILY_VIDEOS: "3"
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.test_one_each }}" = "true" ]; then
+            ARGS="$ARGS --test-one-each"
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          else
+            ARGS="$ARGS --live"
+          fi
+          python -m src.main $ARGS
+
+      - name: Upload run logs & thumbnails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-run-logs-${{ github.run_number }}
+          path: |
+            logs/
+            output/*/*/thumbnail.jpg
+          retention-days: 7

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>AutoVideo Studio — @ran_n_vlogs</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>AutoVideo Studio</h1>
+        <p class="subtitle">Daily 7:30 AM IST • FB, YouTube & Kick</p>
+      </div>
+      <span id="scheduleBadge" class="badge">Cron: 07:30 IST</span>
+    </header>
+
+    <section class="card">
+      <h2>Quick Actions</h2>
+      <p class="hint">Triggers GitHub Actions in the cloud — works even when your PC is off.</p>
+      <div class="btn-grid">
+        <button id="btnDemo" class="btn btn-primary" onclick="triggerRun(true, false)">
+          Run 1-Video Demo (Live)
+        </button>
+        <button id="btnFull" class="btn btn-accent" onclick="triggerRun(false, false)">
+          Run Full Daily Batch (12 Videos)
+        </button>
+        <button id="btnDry" class="btn btn-secondary" onclick="triggerRun(true, true)">
+          Run Dry-Run Test (No Upload)
+        </button>
+      </div>
+      <div id="actionStatus" class="status-msg"></div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <h2>Recent Cloud Runs</h2>
+        <button class="btn-small" onclick="loadRuns()">Refresh</button>
+      </div>
+      <div id="runsList" class="runs-list">
+        <p class="hint">Connect your GitHub Repo & Token below to view live runs.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Cloud Connection (Saved on Phone)</h2>
+      <label>GitHub Owner / Repo
+        <input id="ghRepo" type="text" placeholder="username/automatic-video" />
+      </label>
+      <label>GitHub Personal Access Token (workflow scope)
+        <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx" />
+      </label>
+      <button class="btn btn-secondary" onclick="saveConfig()">Save Connection</button>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+from __future__ import annotations
+
+import logging
+import subprocess
+from pathlib import Path
+
+import requests
+
+from src.config import Settings
+from src.metadata import VideoPlan
+from src.video_builder import BuiltAssets
+
+logger = logging.getLogger(__name__)
+
+YOUTUBE_SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
+]
+
+
+def _get_youtube_service(settings: Settings):
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    from googleapiclient.discovery import build
+
+    token_path = settings.root_dir / settings.youtube_token_file
+    secrets_path = settings.root_dir / settings.youtube_client_secrets_file
+
+    creds = None
+    if token_path.exists():
+        creds = Credentials.from_authorized_user_file(str(token_path), YOUTUBE_SCOPES)
+
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            if not secrets_path.exists():
+                raise FileNotFoundError(f"YouTube client secrets not found at {secrets_path}")
+            flow = InstalledAppFlow.from_client_secrets_file(str(secrets_path), YOUTUBE_SCOPES)
+            creds = flow.run_local_server(port=0)
+        token_path.parent.mkdir(parents=True, exist_ok=True)
+        token_path.write_text(creds.to_json(), encoding="utf-8")
+
+    return build("youtube", "v3", credentials=creds)
+
+
+def publish_youtube(plan: VideoPlan, assets: BuiltAssets, settings: Settings) -> str:
+    if settings.dry_run:
+        logger.info(
+            "[DRY RUN] Would upload to YouTube (%s): title='%s', file='%s', thumb='%s'",
+            settings.youtube_channel_handle,
+            plan.title,
+            assets.video_path,
+            assets.thumbnail_path,
+        )
+        return "dry-run-youtube-id"
+
+    from googleapiclient.http import MediaFileUpload
+
+    youtube = _get_youtube_service(settings)
+    is_short = plan.target_format == "youtube_short"
+    title = plan.title if not is_short or "#Shorts" in plan.title else f"{plan.title[:88]} #Shorts"
+    description = f"{plan.description}\n\n{' '.join(plan.hashtags)}"
+
+    body = {
+        "snippet": {
+            "title": title[:100],
+            "description": description[:4900],
+            "tags": plan.tags[:15],
+            "categoryId": "22",
+        },
+        "status": {
+            "privacyStatus": settings.youtube_privacy_status,
+            "selfDeclaredMadeForKids": False,
+        },
+    }
+
+    media = MediaFileUpload(str(assets.video_path), chunksize=-1, resumable=True, mimetype="video/mp4")
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    response = request.execute()
+    video_id = response["id"]
+    logger.info("Uploaded YouTube video %s (%s)", video_id, title)
+
+    try:
+        thumb_media = MediaFileUpload(str(assets.thumbnail_path), mimetype="image/jpeg")
+        youtube.thumbnails().set(videoId=video_id, media_body=thumb_media).execute()
+    except Exception as exc:
+        logger.warning("Could not set YouTube thumbnail for %s: %s", video_id, exc)
+
+    return video_id
+
+
+def publish_facebook_reel(plan: VideoPlan, assets: BuiltAssets, settings: Settings) -> str:
+    if settings.dry_run:
+        logger.info(
+            "[DRY RUN] Would upload Facebook Reel to Page ID %s: title='%s', file='%s'",
+            settings.facebook_page_id,
+            plan.title,
+            assets.video_path,
+        )
+        return "dry-run-facebook-id"
+
+    if not settings.facebook_page_access_token:
+        raise ValueError("FACEBOOK_PAGE_ACCESS_TOKEN is missing in .env")
+
+    base = f"https://graph.facebook.com/{settings.facebook_graph_version}/{settings.facebook_page_id}/video_reels"
+    # Step 1: Initialize upload session
+    init_res = requests.post(
+        base,
+        data={"upload_phase": "start", "access_token": settings.facebook_page_access_token},
+        timeout=30,
+    )
+    init_res.raise_for_status()
+    init_data = init_res.json()
+    video_id = init_data["video_id"]
+    upload_url = init_data["upload_url"]
+
+    # Step 2: Upload video bytes
+    file_size = assets.video_path.stat().st_size
+    with assets.video_path.open("rb") as fh:
+        up_res = requests.post(
+            upload_url,
+            headers={
+                "Authorization": f"OAuth {settings.facebook_page_access_token}",
+                "offset": "0",
+                "file_size": str(file_size),
+            },
+            data=fh.read(),
+            timeout=300,
+        )
+        up_res.raise_for_status()
+
+    # Step 3: Finish and publish
+    caption = f"{plan.title}\n\n{plan.description}\n\n{' '.join(plan.hashtags)}"
+    fin_res = requests.post(
+        base,
+        data={
+            "upload_phase": "finish",
+            "video_id": video_id,
+            "video_state": "PUBLISHED",
+            "description": caption[:2200],
+            "access_token": settings.facebook_page_access_token,
+        },
+        timeout=30,
+    )
+    fin_res.raise_for_status()
+    logger.info("Published Facebook Reel %s", video_id)
+    return str(video_id)
+
+
+def publish_kick_rtmp(plan: VideoPlan, assets: BuiltAssets, settings: Settings) -> str:
+    if settings.dry_run:
+        logger.info(
+            "[DRY RUN] Would stream 5-min video to Kick RTMP (%s): title='%s', file='%s'",
+            settings.kick_rtmp_url,
+            plan.title,
+            assets.video_path,
+        )
+        return "dry-run-kick-vod"
+
+    if not settings.kick_stream_key:
+        raise ValueError("KICK_STREAM_KEY is missing in .env")
+
+    rtmp_target = f"{settings.kick_rtmp_url.rstrip('/')}/{settings.kick_stream_key}"
+    cmd = [
+        "ffmpeg",
+        "-re",
+        "-i",
+        str(assets.video_path),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-b:v",
+        "4500k",
+        "-maxrate",
+        "4500k",
+        "-bufsize",
+        "9000k",
+        "-pix_fmt",
+        "yuv420p",
+        "-g",
+        "60",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "160k",
+        "-f",
+        "flv",
+        rtmp_target,
+    ]
+    subprocess.run(cmd, check=True)
+    logger.info("Finished Kick RTMP stream for '%s'", plan.title)
+    return "kick-streamed-vod"
