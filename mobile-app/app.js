@@ -46,7 +46,49 @@ function saveConfig() {
   localStorage.setItem("gh_repo", repo);
   localStorage.setItem("gh_token", token);
   document.getElementById("saveStatus").textContent = "Saved! Ready to control cloud runs.";
+  loadWorkflowState();
   loadRuns();
+}
+
+async function loadWorkflowState() {
+  const { repo, token } = getConfig();
+  const badge = document.getElementById("scheduleStateBadge");
+  if (!token || !badge) return;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }
+    );
+    const data = await res.json();
+    const active = data.state === "active";
+    badge.textContent = active ? "ACTIVE (Daily)" : "PAUSED";
+    badge.style.color = active ? "#34d399" : "#f87171";
+  } catch {
+    badge.textContent = "Unknown";
+  }
+}
+
+async function setWorkflowState(enable) {
+  const { repo, token } = getConfig();
+  if (!token) {
+    setStatus("Please add your GitHub Token in Settings first.");
+    return;
+  }
+  const action = enable ? "enable" : "disable";
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/${action}`,
+      {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+      }
+    );
+    if (!res.ok) throw new Error(`${res.status}`);
+    setStatus(enable ? "Daily 7:30 AM automation RESUMED!" : "Daily 7:30 AM automation PAUSED.");
+    loadWorkflowState();
+  } catch (err) {
+    setStatus(`Could not update schedule: ${err.message}`);
+  }
 }
 
 function setStatus(msg) {
@@ -145,5 +187,8 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("ghToken").value = token;
   updateCountdown();
   setInterval(updateCountdown, 60000);
-  if (token) loadRuns();
+  if (token) {
+    loadWorkflowState();
+    loadRuns();
+  }
 });

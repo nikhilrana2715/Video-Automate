@@ -164,6 +164,8 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
+.btn-danger { border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+.toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 label {
   display: flex;

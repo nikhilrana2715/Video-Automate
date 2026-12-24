@@ -54,7 +54,19 @@
       <section id="tab-studio" class="tab-panel active">
         <div class="card">
           <div class="card-head">
-            <h2>Quick Launch</h2>
+            <h2>Daily 7:30 AM Auto-Upload</h2>
+            <span id="scheduleStateBadge" class="live-dot">Checking...</span>
+          </div>
+          <p class="hint">Runs automatically every day at 7:30 AM IST forever until you pause it.</p>
+          <div class="toggle-row">
+            <button id="btnEnableCron" class="btn-chip" onclick="setWorkflowState(true)">Resume Daily 7:30 AM</button>
+            <button id="btnDisableCron" class="btn-chip btn-danger" onclick="setWorkflowState(false)">Pause Daily 7:30 AM</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 12px;">
+          <div class="card-head">
+            <h2>Quick Launch (Manual)</h2>
             <span class="live-dot">Cloud Ready</span>
           </div>
           <p class="hint">Runs on GitHub Actions even when your PC is completely turned off.</p>
