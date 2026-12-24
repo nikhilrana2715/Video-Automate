@@ -180,37 +180,51 @@ def _generate_muse_clip(prompt: str, spec: FormatSpec, settings: Settings, out_p
     return False
 
 
-def _generate_imagen_image(prompt: str, spec: FormatSpec, settings: Settings, out_png: Path) -> bool:
-    """Generate a 3D Pixar-style copyright-free scene image via Gemini Imagen when available."""
-    if not settings.gemini_api_key:
-        return False
-    try:
-        from google import genai
-        from google.genai import types
+def _generate_3d_scene_image(prompt: str, spec: FormatSpec, settings: Settings, out_png: Path) -> bool:
+    """Generate a 3D Pixar-style copyright-free scene image via Gemini Imagen or free Pollinations AI."""
+    full_prompt = f"3D Pixar-style CGI animated movie scene, vibrant cinematic lighting, ultra detailed, no text, no watermark: {prompt}"
+    if settings.gemini_api_key:
+        try:
+            from google import genai
+            from google.genai import types
 
-        client = genai.Client(api_key=settings.gemini_api_key)
-        res = client.models.generate_images(
-            model="imagen-3.0-generate-002",
-            prompt=f"3D Pixar-style CGI animated illustration, vibrant cinematic lighting, clean composition, no text or watermarks: {prompt}",
-            config=types.GenerateImagesConfig(
-                number_of_images=1,
-                aspect_ratio=spec.aspect_ratio,
-            ),
+            client = genai.Client(api_key=settings.gemini_api_key)
+            res = client.models.generate_images(
+                model="imagen-3.0-generate-002",
+                prompt=full_prompt,
+                config=types.GenerateImagesConfig(
+                    number_of_images=1,
+                    aspect_ratio=spec.aspect_ratio,
+                ),
+            )
+            if res.generated_images:
+                out_png.write_bytes(res.generated_images[0].image.image_bytes)
+                return True
+        except Exception as exc:
+            logger.debug("Imagen unavailable (%s); trying Pollinations 3D CGI.", exc)
+
+    try:
+        from urllib.parse import quote
+
+        url = (
+            f"https://image.pollinations.ai/prompt/{quote(full_prompt)}"
+            f"?width={spec.width}&height={spec.height}&nologo=true&seed={abs(hash(prompt)) % 100000}"
         )
-        if res.generated_images:
-            out_png.write_bytes(res.generated_images[0].image.image_bytes)
+        resp = requests.get(url, timeout=45)
+        if resp.status_code == 200 and len(resp.content) > 10_000:
+            out_png.write_bytes(resp.content)
             return True
     except Exception as exc:
-        logger.debug("Imagen generation unavailable (%s); using 3D-shaded scene card.", exc)
+        logger.debug("Pollinations 3D generation failed (%s); using 3D-shaded backdrop.", exc)
     return False
 
 
 def _create_fallback_clip(prompt: str, spec: FormatSpec, out_path: Path, duration: float, color_hex: str, settings: Settings | None = None, headline: str = "") -> None:
-    """Create a copyright-free 3D-style scene clip (Imagen 3D art or layered 3D-shaded backdrop) with @RAN_N_VLOGS badge."""
+    """Create a copyright-free 3D-style scene clip (3D CGI art or layered 3D-shaded backdrop) with @RAN_N_VLOGS badge."""
     frame_img = out_path.with_suffix(".png")
-    used_imagen = bool(settings and _generate_imagen_image(prompt, spec, settings, frame_img))
+    used_3d = bool(settings and _generate_3d_scene_image(prompt, spec, settings, frame_img))
 
-    if used_imagen:
+    if used_3d:
         img = Image.open(frame_img).convert("RGB").resize((spec.width, spec.height))
     else:
         base_hex = color_hex.replace("0x", "")
@@ -308,11 +322,8 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
     spec = FORMAT_SPECS[plan.target_format]
 
     audio_path, srt_path, audio_duration = _generate_voice_and_subtitles(plan, spec, work_dir, settings.tts_voice)
-    target_duration = max(min(audio_duration, float(spec.max_seconds)), float(spec.min_seconds))
-    if audio_duration < spec.min_seconds:
-        # Pad audio with silence or keep exact audio length in dry-run?
-        # Keep exact audio_duration if close, or pad to min_seconds so platform duration rules are always met.
-        target_duration = float(spec.min_seconds)
+    # Match video duration tightly to spoken audio so subtitles never drift ahead of voice
+    target_duration = max(min(audio_duration, float(spec.max_seconds)), 8.0)
 
     # Generate scene clips
     palette = ["0x0f172a", "0x1e1b4b", "0x172554", "0x31102f", "0x064e3b"]

@@ -59,6 +59,21 @@ def publish_youtube(plan: VideoPlan, assets: BuiltAssets, settings: Settings) ->
     from googleapiclient.http import MediaFileUpload
 
     youtube = _get_youtube_service(settings)
+    # Verify we are uploading to the exact target channel (@ran_n_vlogs / UCY2TfnwJJLNNo-UjWVogrbA)
+    ch_res = youtube.channels().list(part="snippet", mine=True).execute()
+    channels = ch_res.get("items", [])
+    expected_channel_id = "UCY2TfnwJJLNNo-UjWVogrbA"
+    if channels:
+        actual_id = channels[0]["id"]
+        actual_title = channels[0]["snippet"].get("title", "")
+        if actual_id != expected_channel_id:
+            token_path = settings.root_dir / settings.youtube_token_file
+            if token_path.exists():
+                token_path.unlink()
+            raise RuntimeError(
+                f"Wrong YouTube channel authorized: '{actual_title}' ({actual_id}). "
+                f"Expected @ran_n_vlogs ({expected_channel_id}). Re-run and select @ran_n_vlogs!"
+            )
     is_short = plan.target_format == "youtube_short"
     title = plan.title if not is_short or "#Shorts" in plan.title else f"{plan.title[:88]} #Shorts"
     description = f"{plan.description}\n\n{' '.join(plan.hashtags)}"
