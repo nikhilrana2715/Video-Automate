@@ -129,18 +129,22 @@ def run_pipeline(
                 res_id = ""
 
             _record_recent_video(settings.root_dir, platform, fmt, plan.title, topic, res_id, settings.dry_run)
+            _mark_platform_ran_today(settings.root_dir, platform, settings.dry_run)
             record_topic(history_file, topic, platform)
         except Exception as exc:
             logger.exception("Job %d (%s/%s) failed: %s", idx, platform, fmt, exc)
 
 
 def _platforms_due_now(root_dir: Path) -> set[str]:
-    """Return platforms whose configured schedule_time (IST) falls in the current 20-minute window."""
+    """Return verified platforms whose schedule_time (IST) has passed today and haven't run today yet."""
     from datetime import timedelta, timezone
 
     ist = timezone(timedelta(hours=5, minutes=30))
     now_ist = datetime.now(ist)
+    today_str = now_ist.strftime("%Y-%m-%d")
+
     cfg_path = root_dir / "config" / "platform_targets.json"
+    last_path = root_dir / "data" / "last_run_dates.json"
     if not cfg_path.exists():
         return set()
     try:
@@ -148,21 +152,48 @@ def _platforms_due_now(root_dir: Path) -> set[str]:
     except Exception:
         return set()
 
+    last_dates: dict[str, str] = {}
+    if last_path.exists():
+        try:
+            last_dates = json.loads(last_path.read_text(encoding="utf-8"))
+        except Exception:
+            last_dates = {}
+
     due: set[str] = set()
     now_mins = now_ist.hour * 60 + now_ist.minute
     for plat, info in data.items():
         if not info.get("verified") or not info.get("identifier"):
             continue
+        if last_dates.get(plat) == today_str:
+            continue
         t_str = info.get("schedule_time", "07:30")
         try:
             hh, mm = map(int, t_str.split(":"))
             sched_mins = hh * 60 + mm
-            diff = (now_mins - sched_mins) % 1440
-            if 0 <= diff < 20:
+            if now_mins >= sched_mins:
                 due.add(plat)
         except Exception:
             continue
     return due
+
+
+def _mark_platform_ran_today(root_dir: Path, platform: str, dry_run: bool) -> None:
+    if dry_run:
+        return
+    from datetime import timedelta, timezone
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    today_str = datetime.now(ist).strftime("%Y-%m-%d")
+    last_path = root_dir / "data" / "last_run_dates.json"
+    last_path.parent.mkdir(parents=True, exist_ok=True)
+    last_dates: dict[str, str] = {}
+    if last_path.exists():
+        try:
+            last_dates = json.loads(last_path.read_text(encoding="utf-8"))
+        except Exception:
+            last_dates = {}
+    last_dates[platform] = today_str
+    last_path.write_text(json.dumps(last_dates, indent=2), encoding="utf-8")
 
 
 def main() -> None:
