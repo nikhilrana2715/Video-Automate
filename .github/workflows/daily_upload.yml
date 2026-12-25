@@ -50,7 +50,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r backend/requirements.txt
 
       - name: Restore YouTube OAuth credentials
         env:
@@ -98,7 +98,7 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ]; then
             ARGS="$ARGS --check-schedule"
           fi
-          python -m src.main $ARGS
+          PYTHONPATH=backend python -m src.main $ARGS
 
       - name: Update video review manifest in repo
         if: always()

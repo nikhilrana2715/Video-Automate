@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "AutoVideo Studio",
+  "short_name": "AutoVideo",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0a09",
+  "theme_color": "#0b0a09",
+  "description": "Creator studio controller for daily 7:30 AM IST automated video uploads to YouTube, Kick, and Facebook.",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

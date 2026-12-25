@@ -1,5 +1,5 @@
 $TaskName = "AutomaticVideoDailyUpload"
-$BatPath = "d:\Editor\Antigravity IDE\Automatic Video\scripts\run_daily.bat"
+$BatPath = "d:\Editor\Antigravity IDE\Automatic Video\backend\scripts\run_daily.bat"
 
 $Action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$BatPath`"" -WorkingDirectory "d:\Editor\Antigravity IDE\Automatic Video"
 $Trigger = New-ScheduledTaskTrigger -Daily -At "07:30AM"

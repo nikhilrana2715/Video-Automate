@@ -114,9 +114,12 @@ def generate_video_plan(topic: str, target_format: TargetFormat, gemini_api_key:
         client = genai.Client(api_key=gemini_api_key)
         target_words = int((spec.target_seconds / 60.0) * 145)
         prompt = f"""
-Create a complete Hinglish storytelling video production plan in valid JSON for this trending topic: "{topic}".
+Create a complete Hindi/Hinglish storytelling video production plan in valid JSON for this trending topic: "{topic}".
 Target format: {spec.name} ({spec.aspect_ratio}, target duration {spec.target_seconds} seconds).
 Creator custom instructions for this platform: {custom_instruction}
+Reference style pillars (from user's 7 reference videos):
+- Motivational & mindset punchlines, OR comedy/funny banter, OR latest technology & pop-culture updates, OR 2D/3D illustrated historical/mystery storytelling.
+- Fast hook in the first 3 seconds, crisp 2D/3D CGI animated scenes, and natural pure Hindi narration.
 
 CRITICAL LANGUAGE RULE for "narration_script":
 - Write the ENTIRE spoken narration in 100% pure, natural spoken Hindi using Devanagari script ONLY (even English words/names must be written phonetically in Devanagari, e.g., "एआई", "टेक्नोलॉजी", "हॉकिन्स", "स्ट्रेंजर थिंग्स", "वीडियो") so the Hindi neural voice pronounces every single word smoothly and naturally with zero accent glitches.
