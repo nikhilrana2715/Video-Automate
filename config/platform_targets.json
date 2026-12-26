@@ -3,7 +3,7 @@
     "url": "https://www.youtube.com/@ran_n_vlogs",
     "identifier": "@ran_n_vlogs",
     "verified": true,
-    "automation_enabled": false,
+    "automation_enabled": true,
     "schedule_time": "07:30",
     "daily_quota": 6
   },
