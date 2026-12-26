@@ -194,6 +194,8 @@ body {
   cursor: pointer;
 }
 .btn-danger { border-color: rgba(220, 38, 38, 0.4); color: #ef4444; }
+.btn-stop { background: rgba(220, 38, 38, 0.14); border-color: rgba(220, 38, 38, 0.45); color: #f87171; }
+.btn-start { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.45); color: var(--emerald); }
 .btn-send { background: var(--gold); color: var(--gold-text); border: none; font-weight: 700; }
 
 .prompt-preview {

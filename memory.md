@@ -47,11 +47,11 @@ All 7 reference videos (`478x850` vertical Reels/Shorts) were inspected and thei
 ## 4. Platform & Credentials Status
 - **YouTube (`@ran_n_vlogs` / `UCY2TfnwJJLNNo-UjWVogrbA`):** **Live & Verified** (`YOUTUBE_TOKEN_JSON` & `YOUTUBE_CLIENT_SECRET_JSON` saved in `credentials/` and GitHub Secrets). Live test uploads: `tA5VRZ9EwMU`, `F9jD2FtFW9I`, `GhY35nQUR6A`.
 - **Kick (`ran-n-vlogs`):** **Live & Verified** (`KICK_STREAM_KEY` saved in `.env` and GitHub Secrets). Live VOD: `https://kick.com/ran-n-vlogs/videos/01a2a99e-8138-7097-8ad9-4593bad175cc`.
-- **Facebook (`61584250497585`):** **Pending** — Account was at Facebook Security Checkpoint and Meta Developer SMS/Card verification is pending (`FACEBOOK_PAGE_ACCESS_TOKEN` not yet set).
+- **Facebook (`61584250497585`):** **Unlocked & Logged In** — Security Checkpoint passed (`Ran N`, 844 followers). Next: complete Meta Developer registration (`https://developers.facebook.com/async/registration/`) with an unshared mobile number or card to generate `FACEBOOK_PAGE_ACCESS_TOKEN`.
 - **Instagram (`ran_n200457`):** **Pending** — Profile URL saved & verified in `config/platform_targets.json`; requires Meta Graph API token (`instagram_content_publish`) to upload live.
 - **Muse AI (`muse.ai/access`):** **On Waiting List** — Pipeline uses Hailuo / Nano Banana / Pollinations 3D CGI until Muse access is granted.
 
 ---
 
 ## 5. Task Log
-- **2026-12-24 / 2026-12-25:** Built full AI video pipeline, YouTube + Kick live tests passed, Mobile PWA (`Obsidian/Gold` + Light Ivory themes, 10 platforms, AI Chat, Preview -> Approve -> Notification) deployed to GitHub Pages, daily catch-up cloud scheduler configured (`data/last_run_dates.json`), and reorganized codebase into `frontend/` and `backend/` with `memory.md` tracking.
+- **2026-12-26:** Added per-platform **Stop / Start Automation** toggle (`automation_enabled` in `config/platform_targets.json`) at top-left of every platform's `Media` detail page in `frontend/`, and updated `backend/src/main.py` (`_disabled_platforms`) so paused platforms are skipped in both scheduled and manual runs.

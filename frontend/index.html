@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=13" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="manifest" href="manifest.json?v=14" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <div class="app-shell">
@@ -79,8 +79,12 @@
       <section id="tab-media-detail" class="tab-panel">
         <div class="card">
           <div class="card-head">
-            <button class="btn-chip nowrap" onclick="backMedia()">&larr; Back</button>
+            <button id="btnPlatformAutoToggle" class="btn-chip btn-stop nowrap" onclick="togglePlatformAutomation()">Stop Automation</button>
             <h2 id="mediaDetailTitle" class="title-truncate">Platform Target</h2>
+            <button class="btn-chip nowrap" onclick="backMedia()">&larr; Back</button>
+          </div>
+          <div class="card-head" style="margin-top:-4px;">
+            <span class="hint">Per-platform cloud switch</span>
             <span id="mediaVerifiedBadge" class="live-dot">Unverified</span>
           </div>
 
@@ -218,6 +222,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

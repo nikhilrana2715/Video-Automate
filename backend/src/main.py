@@ -86,6 +86,17 @@ def _record_recent_video(root_dir: Path, platform: str, fmt: str, title: str, to
     manifest.write_text(json.dumps(items[:60], indent=2), encoding="utf-8")
 
 
+def _disabled_platforms(root_dir: Path) -> set[str]:
+    cfg_path = root_dir / "config" / "platform_targets.json"
+    if not cfg_path.exists():
+        return set()
+    try:
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        return {k for k, v in data.items() if v.get("automation_enabled") is False}
+    except Exception:
+        return set()
+
+
 def run_pipeline(
     dry_run_override: bool | None = None,
     single_test: bool = False,
@@ -99,6 +110,10 @@ def run_pipeline(
     logger = logging.getLogger("pipeline")
 
     jobs = build_daily_jobs(settings, single_test=single_test, platforms=platforms)
+    disabled = _disabled_platforms(settings.root_dir)
+    if disabled:
+        jobs = [j for j in jobs if j[0] not in disabled]
+        logger.info("Paused platforms skipped: %s", sorted(disabled))
     history_file = settings.logs_dir / "history.json"
     used_in_run: set[str] = set()
 
@@ -163,6 +178,8 @@ def _platforms_due_now(root_dir: Path) -> set[str]:
     now_mins = now_ist.hour * 60 + now_ist.minute
     for plat, info in data.items():
         if not info.get("verified") or not info.get("identifier"):
+            continue
+        if info.get("automation_enabled") is False:
             continue
         if last_dates.get(plat) == today_str:
             continue

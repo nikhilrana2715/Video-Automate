@@ -3,6 +3,7 @@
     "url": "https://www.youtube.com/@ran_n_vlogs",
     "identifier": "@ran_n_vlogs",
     "verified": true,
+    "automation_enabled": true,
     "schedule_time": "07:30",
     "daily_quota": 6
   },
@@ -10,6 +11,7 @@
     "url": "https://kick.com/ran-n-vlogs",
     "identifier": "ran-n-vlogs",
     "verified": true,
+    "automation_enabled": true,
     "schedule_time": "07:30",
     "daily_quota": 3
   },
@@ -17,6 +19,7 @@
     "url": "https://www.facebook.com/profile.php?id=61584250497585",
     "identifier": "61584250497585",
     "verified": true,
+    "automation_enabled": true,
     "schedule_time": "07:30",
     "daily_quota": 3
   },
@@ -24,49 +27,14 @@
     "url": "https://www.instagram.com/ran_n200457?knvt=MXV4Z3RkZm56Z2RxMA==",
     "identifier": "ran_n200457",
     "verified": true,
-    "schedule_time": "04:45",
-    "daily_quota": 3
-  },
-  "x": {
-    "url": "",
-    "identifier": "",
-    "verified": false,
+    "automation_enabled": true,
     "schedule_time": "07:30",
     "daily_quota": 3
   },
-  "threads": {
-    "url": "",
-    "identifier": "",
-    "verified": false,
-    "schedule_time": "07:30",
-    "daily_quota": 3
-  },
-  "linkedin": {
-    "url": "",
-    "identifier": "",
-    "verified": false,
-    "schedule_time": "07:30",
-    "daily_quota": 1
-  },
-  "tiktok": {
-    "url": "",
-    "identifier": "",
-    "verified": false,
-    "schedule_time": "07:30",
-    "daily_quota": 3
-  },
-  "snapchat": {
-    "url": "",
-    "identifier": "",
-    "verified": false,
-    "schedule_time": "07:30",
-    "daily_quota": 2
-  },
-  "pinterest": {
-    "url": "",
-    "identifier": "",
-    "verified": false,
-    "schedule_time": "07:30",
-    "daily_quota": 2
-  }
+  "x": { "url": "", "identifier": "", "verified": false, "automation_enabled": true, "schedule_time": "07:30", "daily_quota": 3 },
+  "threads": { "url": "", "identifier": "", "verified": false, "automation_enabled": true, "schedule_time": "07:30", "daily_quota": 3 },
+  "linkedin": { "url": "", "identifier": "", "verified": false, "automation_enabled": true, "schedule_time": "07:30", "daily_quota": 1 },
+  "tiktok": { "url": "", "identifier": "", "verified": false, "automation_enabled": true, "schedule_time": "07:30", "daily_quota": 3 },
+  "snapchat": { "url": "", "identifier": "", "verified": false, "automation_enabled": true, "schedule_time": "07:30", "daily_quota": 2 },
+  "pinterest": { "url": "", "identifier": "", "verified": false, "automation_enabled": true, "schedule_time": "07:30", "daily_quota": 2 }
 }

@@ -147,9 +147,10 @@ function renderMediaPlatforms() {
   if (!container) return;
   container.innerHTML = PLATFORMS.map((p) => {
     const cfg = targetsData[p.id] || {};
+    const pausedTag = cfg.automation_enabled === false ? " • PAUSED" : "";
     const sub = cfg.verified && cfg.identifier
-      ? `${cfg.identifier} • ${cfg.schedule_time || "07:30"} IST`
-      : "Tap to paste link / ID & verify";
+      ? `${cfg.identifier} • ${cfg.schedule_time || "07:30"} IST${pausedTag}`
+      : `Tap to paste link / ID & verify${pausedTag}`;
     return `<button class="platform-card" onclick="openMediaTarget('${p.id}')">
       <div class="plat-left">
         ${renderPlatformIcon(p)}
@@ -158,7 +159,7 @@ function renderMediaPlatforms() {
           <span>${sub}</span>
         </div>
       </div>
-      <span class="arrow">${cfg.verified ? "Verified" : "Setup"} &rarr;</span>
+      <span class="arrow">${cfg.automation_enabled === false ? "Paused" : (cfg.verified ? "Verified" : "Setup")} &rarr;</span>
     </button>`;
   }).join("");
 }
@@ -205,8 +206,64 @@ function openMediaTarget(platform) {
     ? `Active ID: ${current.identifier} • Daily at ${current.schedule_time || "07:30"} IST`
     : "Paste URL or ID, choose time, and click Verify & Save";
   document.getElementById("mediaVerifiedBadge").textContent = current.verified ? "Verified" : "Unverified";
+  _syncPlatformAutoButton(current.automation_enabled !== false);
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
   document.getElementById("tab-media-detail").classList.add("active");
+}
+
+function _syncPlatformAutoButton(enabled) {
+  const btn = document.getElementById("btnPlatformAutoToggle");
+  if (!btn) return;
+  if (enabled) {
+    btn.textContent = "Stop Automation";
+    btn.classList.remove("btn-start");
+    btn.classList.add("btn-stop");
+  } else {
+    btn.textContent = "Start Automation";
+    btn.classList.remove("btn-stop");
+    btn.classList.add("btn-start");
+  }
+}
+
+async function togglePlatformAutomation() {
+  const { repo, token } = getConfig();
+  const status = document.getElementById("mediaStatus");
+  const cur = targetsData[activeMediaPlatform] || { url: "", identifier: "", verified: false, schedule_time: "07:30", daily_quota: 3 };
+  const nextEnabled = cur.automation_enabled === false;
+  cur.automation_enabled = nextEnabled;
+  targetsData[activeMediaPlatform] = cur;
+  localStorage.setItem("targets_cache", JSON.stringify(targetsData));
+  _syncPlatformAutoButton(nextEnabled);
+  renderHomeChannels();
+  renderMediaPlatforms();
+
+  if (!token) {
+    status.textContent = nextEnabled
+      ? `${activeMediaPlatform} automation ON (locally). Add GitHub Token in Settings to sync.`
+      : `${activeMediaPlatform} automation STOPPED (locally). Add GitHub Token in Settings to sync.`;
+    return;
+  }
+  status.textContent = nextEnabled ? `Turning ON ${activeMediaPlatform} automation...` : `Stopping ${activeMediaPlatform} automation...`;
+  try {
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(targetsData, null, 2))));
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: `${nextEnabled ? "Enable" : "Pause"} ${activeMediaPlatform} automation`,
+        content: encoded,
+        sha: targetsSha,
+      }),
+    });
+    if (!res.ok) throw new Error(`${res.status}`);
+    const updated = await res.json();
+    targetsSha = updated.content.sha;
+    status.textContent = nextEnabled
+      ? `${activeMediaPlatform} automation is now ON!`
+      : `${activeMediaPlatform} automation STOPPED. No videos will upload until you turn it back ON.`;
+  } catch (err) {
+    status.textContent = `Could not sync: ${err.message}`;
+  }
 }
 
 function backMedia() {
