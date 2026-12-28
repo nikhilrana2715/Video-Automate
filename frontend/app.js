@@ -614,9 +614,24 @@ async function sendPlatformChat() {
   }
 }
 
+function toggleHistoryDropdown() {
+  const menu = document.getElementById("historyDropMenu");
+  if (menu) menu.classList.toggle("hidden");
+}
+
 function setHistoryFilter(plat) {
   historyFilter = plat;
+  const menu = document.getElementById("historyDropMenu");
+  if (menu) menu.classList.add("hidden");
   renderHistory();
+}
+
+function openHistoryPreview(idx) {
+  const filtered = historyFilter === "all" ? historyAll : historyAll.filter((v) => v.platform === historyFilter);
+  const v = filtered[idx];
+  if (!v) return;
+  uploadedCache = [v];
+  openUploadedPreview(0);
 }
 
 async function loadHistory() {
@@ -637,40 +652,71 @@ async function loadHistory() {
 }
 
 function renderHistory() {
-  const filtersEl = document.getElementById("historyFilters");
+  const dropMenu = document.getElementById("historyDropMenu");
+  const dropLabel = document.getElementById("historyDropLabel");
   const listEl = document.getElementById("historyList");
-  if (!filtersEl || !listEl) return;
+  if (!dropMenu || !listEl) return;
 
-  const filterKeys = ["all", "youtube", "kick", "facebook", "instagram"];
-  filtersEl.innerHTML = filterKeys
-    .map((k) => `<button class="filter-pill ${historyFilter === k ? "active" : ""}" onclick="setHistoryFilter('${k}')">${k === "all" ? "All" : k.toUpperCase()}</button>`)
+  const todayStr = new Date().toLocaleDateString("en-IN");
+  const todayCount = historyAll.filter((v) => {
+    const d = new Date(v.timestamp);
+    return !Number.isNaN(d.getTime()) && d.toLocaleDateString("en-IN") === todayStr;
+  }).length;
+  const uniquePlats = new Set(historyAll.map((v) => v.platform).filter(Boolean));
+  const tEl = document.getElementById("hTotalCount");
+  const tdEl = document.getElementById("hTodayCount");
+  const pEl = document.getElementById("hPlatCount");
+  if (tEl) tEl.textContent = String(historyAll.length);
+  if (tdEl) tdEl.textContent = String(todayCount);
+  if (pEl) pEl.textContent = String(uniquePlats.size);
+
+  const filterKeys = ["all", ...PLATFORMS.map((p) => p.id)];
+  const activeName = historyFilter === "all" ? "All Platforms" : (PLATFORMS.find((p) => p.id === historyFilter)?.name || historyFilter);
+  if (dropLabel) dropLabel.textContent = `Platform: ${activeName}`;
+
+  dropMenu.innerHTML = filterKeys
+    .map((k) => {
+      const label = k === "all" ? "All Platforms" : (PLATFORMS.find((p) => p.id === k)?.name || k);
+      const count = k === "all" ? historyAll.length : historyAll.filter((v) => v.platform === k).length;
+      return `<button class="drop-item ${historyFilter === k ? "active" : ""}" onclick="setHistoryFilter('${k}')">
+        <span>${label}</span>
+        <span class="hint">${count}</span>
+      </button>`;
+    })
     .join("");
 
   const filtered = historyFilter === "all" ? historyAll : historyAll.filter((v) => v.platform === historyFilter);
   if (!filtered.length) {
-    listEl.innerHTML = `<p class="hint">No uploads recorded for ${historyFilter}.</p>`;
+    listEl.innerHTML = `<p class="hint">No uploads recorded for ${activeName}.</p>`;
     return;
   }
 
   let lastDate = "";
   const html = [];
-  filtered.forEach((v) => {
+  filtered.forEach((v, idx) => {
     const dt = new Date(v.timestamp);
     const dateLabel = Number.isNaN(dt.getTime()) ? "Recent" : dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    const timeLabel = Number.isNaN(dt.getTime()) ? "" : dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
     if (dateLabel !== lastDate) {
-      html.push(`<div class="section-label" style="margin-top:6px;">${dateLabel}</div>`);
+      html.push(`<div class="date-divider"><span>${dateLabel}</span></div>`);
       lastDate = dateLabel;
     }
+    const pObj = PLATFORMS.find((p) => p.id === v.platform) || { name: v.platform || "Video", bg: "#211d19", fg: "#f5f2eb" };
     const encUrl = encodeURIComponent(v.url || "");
     const encPlat = encodeURIComponent(v.platform || "");
-    html.push(`<div class="run-item">
-      <div style="min-width:0;">
-        <div><strong>${v.title}</strong></div>
-        <div class="hint">${(v.platform || "").toUpperCase()} • ${v.format || "video"} • ${v.topic || ""}</div>
+    html.push(`<div class="h-card">
+      <div class="h-card-top">
+        ${renderPlatformIcon(pObj)}
+        <div class="h-card-meta">
+          <div class="h-card-title">${v.title}</div>
+          <div class="h-card-sub">${pObj.name} • ${v.format || "video"} • ${timeLabel}</div>
+          <div class="h-card-sub">${v.topic || ""}</div>
+        </div>
       </div>
-      <div class="history-actions">
-        <a href="${v.url}" target="_blank" class="run-status status-${v.status || "uploaded"}">Open</a>
-        <button class="btn-chip btn-danger nowrap" onclick="deleteHistoryItem('${encPlat}', '${encUrl}')">Delete</button>
+      <div class="h-card-actions">
+        <button class="h-btn" onclick="openHistoryPreview(${idx})">Preview</button>
+        <a href="${v.url}" target="_blank" class="h-btn">Open</a>
+        <button class="h-btn h-btn-del" onclick="deleteHistoryItem('${encPlat}', '${encUrl}')">Delete</button>
       </div>
     </div>`);
   });

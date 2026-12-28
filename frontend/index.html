@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=15" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="manifest" href="manifest.json?v=16" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div class="app-shell">
@@ -145,16 +145,29 @@
         </div>
       </section>
 
-      <!-- Tab 3: History (Day-by-day upload history across all platforms + Delete) -->
+      <!-- Tab 3: History (Structured App Feed + Platform Dropdown + Delete) -->
       <section id="tab-history" class="tab-panel">
         <div class="card">
           <div class="card-head">
             <h2>Upload History</h2>
             <button class="btn-chip nowrap" onclick="loadHistory()">Refresh</button>
           </div>
-          <p class="hint">Day-by-day history of every video uploaded across your platforms. Deleting an item removes it from History and deletes it from the platform.</p>
-          <div id="historyFilters" class="filter-row"></div>
-          <div id="historyList" class="runs-list">
+
+          <div class="history-stats" id="historyStats">
+            <div class="h-stat"><strong id="hTotalCount">0</strong><span>Total</span></div>
+            <div class="h-stat"><strong id="hTodayCount">0</strong><span>Today</span></div>
+            <div class="h-stat"><strong id="hPlatCount">0</strong><span>Active</span></div>
+          </div>
+
+          <div class="dropdown-wrap">
+            <button id="historyDropBtn" class="dropdown-trigger" onclick="toggleHistoryDropdown()">
+              <span id="historyDropLabel">Platform: All Platforms</span>
+              <span class="drop-caret">&#9662;</span>
+            </button>
+            <div id="historyDropMenu" class="dropdown-menu hidden"></div>
+          </div>
+
+          <div id="historyList" class="history-feed">
             <p class="hint">Loading upload history...</p>
           </div>
           <div id="historyStatus" class="status-msg"></div>
@@ -242,6 +255,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
