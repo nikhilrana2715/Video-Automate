@@ -102,12 +102,13 @@ body {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 16px;
+  border-radius: 20px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   box-shadow: var(--shadow);
+  transition: border-color 0.15s ease;
 }
 
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -122,14 +123,15 @@ body {
   background: var(--inner);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 14px;
+  padding: 14px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   color: var(--text);
   cursor: pointer;
-  transition: transform 0.1s ease;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.platform-card:hover { border-color: var(--gold); box-shadow: 0 4px 16px rgba(212, 163, 115, 0.12); }
 .platform-card:active { transform: scale(0.985); }
 .plat-left { display: flex; align-items: center; gap: 12px; }
 .plat-icon {
