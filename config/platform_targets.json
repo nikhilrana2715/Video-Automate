@@ -1,11 +1,10 @@
 {
   "youtube": {
-    "url": "https://www.youtube.com/@ran_n_vlogs",
-    "identifier": "@ran_n_vlogs",
+    "url": "https://youtube.com/@ateetnama-yt?si=S8y1LVpu5D_Iv6yX",
+    "identifier": "@ateetnama-yt",
     "verified": true,
-    "automation_enabled": true,
     "schedule_time": "07:30",
-    "daily_quota": 6
+    "daily_quota": 3
   },
   "kick": {
     "url": "https://kick.com/ran-n-vlogs",
