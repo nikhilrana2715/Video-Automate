@@ -515,9 +515,8 @@ async function loadPlatformData() {
   const rawHeaders = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } : {};
 
   try {
-    const sRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/scheduled_queue.json`, { headers: rawHeaders });
-    if (sRes.ok) {
-      const allSched = await sRes.json();
+    const allSched = await fetchJsonData("data/scheduled_queue.json", repo, token);
+    if (Array.isArray(allSched)) {
       scheduledCache = allSched.filter((item) => item.platform === activePlatform);
       schedBox.innerHTML = scheduledCache.length
         ? scheduledCache
@@ -536,9 +535,8 @@ async function loadPlatformData() {
   } catch {}
 
   try {
-    const vRes = await fetch(`https://api.github.com/repos/${repo}/contents/data/recent_videos.json`, { headers: rawHeaders });
-    if (vRes.ok) {
-      const allVideos = await vRes.json();
+    const allVideos = await fetchJsonData("data/recent_videos.json", repo, token);
+    if (Array.isArray(allVideos)) {
       uploadedCache = allVideos.filter((v) => v.platform === activePlatform);
       vidBox.innerHTML = uploadedCache.length
         ? uploadedCache
@@ -634,18 +632,33 @@ function openHistoryPreview(idx) {
   openUploadedPreview(0);
 }
 
+async function fetchJsonData(repoPath, repo, token) {
+  // Prefer same-origin GitHub Pages static file (works on both Desktop & Phone without token), fallback to GitHub API
+  try {
+    const localRes = await fetch(`../${repoPath}?t=${Date.now()}`);
+    if (localRes.ok) {
+      const data = await localRes.json();
+      if (Array.isArray(data) || (data && typeof data === "object")) return data;
+    }
+  } catch {}
+  const headers = { Accept: "application/vnd.github.raw+json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`https://api.github.com/repos/${repo}/contents/${repoPath}`, { headers });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const parsed = await res.json();
+  if (parsed && typeof parsed.content === "string" && !Array.isArray(parsed)) {
+    return JSON.parse(decodeURIComponent(escape(atob(parsed.content.replace(/\n/g, "")))));
+  }
+  return parsed;
+}
+
 async function loadHistory() {
   const { repo, token } = getConfig();
   const listEl = document.getElementById("historyList");
   try {
-    const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } : {};
-    const res = await fetch(`https://api.github.com/repos/${repo}/contents/data/recent_videos.json`, { headers });
-    if (res.ok) {
-      historyAll = await res.json();
-      renderHistory();
-    } else {
-      listEl.innerHTML = `<p class="hint">No upload history found yet.</p>`;
-    }
+    const data = await fetchJsonData("data/recent_videos.json", repo, token);
+    historyAll = Array.isArray(data) ? data : [];
+    renderHistory();
   } catch (err) {
     listEl.innerHTML = `<p class="hint">Could not load history: ${err.message}</p>`;
   }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "autovideo-pwa-v16";
+const CACHE_NAME = "autovideo-pwa-v17";
 const ASSETS = [
   "./",
   "./index.html",
