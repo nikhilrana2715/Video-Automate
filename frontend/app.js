@@ -137,12 +137,19 @@ function handleMediaFiles(fileList) {
     document.getElementById("attachStatus").textContent = "No video/media files found in selection.";
     return;
   }
-  pendingBatchFiles = files.map((f) => {
-    const key = `${f.name}_${f.size}`;
+  const seen = new Set();
+  const unique = [];
+  files.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
+  for (const f of files) {
+    const fname = f.webkitRelativePath || f.name;
+    if (seen.has(fname)) continue;
+    seen.add(fname);
+    const key = `${fname}_${f.size}`;
     sessionBlobUrls[key] = URL.createObjectURL(f);
-    return { name: f.webkitRelativePath || f.name, sizeKB: Math.max(1, Math.round(f.size / 1024)), key };
-  });
-  document.getElementById("attachStatus").textContent = `Loaded ${pendingBatchFiles.length} file(s). Pick Start Date & tap Schedule to Calendar.`;
+    unique.push({ name: fname, sizeKB: Math.max(1, Math.round(f.size / 1024)), key });
+  }
+  pendingBatchFiles = unique;
+  document.getElementById("attachStatus").textContent = `Loaded ${pendingBatchFiles.length} unique file(s). Pick Videos Per Day & tap Schedule to Calendar.`;
   _renderAttachedFilesUI();
 }
 
@@ -156,19 +163,42 @@ async function handleZipFile(zipFile) {
   statusEl.textContent = `Unpacking ${zipFile.name}...`;
   try {
     const zip = await JSZip.loadAsync(zipFile);
-    const entries = Object.values(zip.files).filter((e) => !e.dir && /\.(mp4|mov|mkv|webm|avi|jpg|jpeg|png|mp3|wav)$/i.test(e.name));
+    const entries = Object.values(zip.files)
+      .filter((e) => !e.dir && !e.name.startsWith("__MACOSX") && /\.(mp4|mov|mkv|webm|avi|jpg|jpeg|png|mp3|wav)$/i.test(e.name))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     pendingBatchFiles = [];
+    const seen = new Set();
     for (const entry of entries) {
+      if (seen.has(entry.name)) continue;
+      seen.add(entry.name);
       const blob = await entry.async("blob");
       const key = `${entry.name}_${blob.size}`;
       sessionBlobUrls[key] = URL.createObjectURL(blob);
       pendingBatchFiles.push({ name: entry.name, sizeKB: Math.max(1, Math.round(blob.size / 1024)), key });
     }
-    statusEl.textContent = `Extracted ${pendingBatchFiles.length} file(s) from ZIP! Tap Schedule to Calendar.`;
+    statusEl.textContent = `Extracted ${pendingBatchFiles.length} unique file(s) from ZIP! Tap Schedule to Calendar.`;
     _renderAttachedFilesUI();
   } catch (err) {
     statusEl.textContent = `Could not read ZIP: ${err.message}`;
   }
+}
+
+function syncSchedPerDay() {
+  const plat = document.getElementById("schedPlatformSelect")?.value || "youtube";
+  const inp = document.getElementById("schedPerDayInput");
+  if (inp) inp.value = String(targetsData[plat]?.daily_quota || 2);
+}
+
+function clearPlatformCalendar() {
+  const plat = document.getElementById("schedPlatformSelect")?.value || "youtube";
+  for (const key of Object.keys(calendarSchedule)) {
+    calendarSchedule[key] = (calendarSchedule[key] || []).filter((item) => item.platform !== plat);
+    if (!calendarSchedule[key].length) delete calendarSchedule[key];
+  }
+  localStorage.setItem("calendar_schedule", JSON.stringify(calendarSchedule));
+  document.getElementById("attachStatus").textContent = `Cleared existing ${plat.toUpperCase()} schedule.`;
+  const calSum = document.getElementById("calSummary");
+  if (calSum) calSum.textContent = `${Object.values(calendarSchedule).flat().length} scheduled video(s)`;
 }
 
 function scheduleAttachedBatch() {
@@ -179,11 +209,19 @@ function scheduleAttachedBatch() {
   }
   const startVal = document.getElementById("schedStartDate").value || new Date().toISOString().slice(0, 10);
   const plat = document.getElementById("schedPlatformSelect").value || "youtube";
+  const perDay = Math.max(1, parseInt(document.getElementById("schedPerDayInput")?.value || "2", 10) || 2);
   const timeStr = targetsData[plat]?.schedule_time || "07:30";
   const [sy, sm, sd] = startVal.split("-").map(Number);
 
+  // Remove previous scheduled entries for this platform so re-scheduling never creates duplicates
+  for (const key of Object.keys(calendarSchedule)) {
+    calendarSchedule[key] = (calendarSchedule[key] || []).filter((item) => item.platform !== plat);
+    if (!calendarSchedule[key].length) delete calendarSchedule[key];
+  }
+
   pendingBatchFiles.forEach((file, idx) => {
-    const d = new Date(sy, sm - 1, sd + idx);
+    const dayOffset = Math.floor(idx / perDay);
+    const d = new Date(sy, sm - 1, sd + dayOffset);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     if (!calendarSchedule[key]) calendarSchedule[key] = [];
     calendarSchedule[key].push({
@@ -195,8 +233,9 @@ function scheduleAttachedBatch() {
     });
   });
 
+  const totalDays = Math.ceil(pendingBatchFiles.length / perDay);
   localStorage.setItem("calendar_schedule", JSON.stringify(calendarSchedule));
-  statusEl.textContent = `Scheduled ${pendingBatchFiles.length} video(s) starting ${startVal} on Calendar!`;
+  statusEl.textContent = `Scheduled ${pendingBatchFiles.length} video(s) at ${perDay}/day across ${totalDays} day(s) starting ${startVal}!`;
   const calSum = document.getElementById("calSummary");
   if (calSum) calSum.textContent = `${Object.values(calendarSchedule).flat().length} scheduled video(s)`;
   selectedCalDate = startVal;

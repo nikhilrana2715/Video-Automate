@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=20" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="manifest" href="manifest.json?v=21" />
+  <link rel="stylesheet" href="styles.css?v=21" />
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
 <body>
@@ -291,7 +291,7 @@
               <input id="schedStartDate" type="date" />
             </label>
             <label>Target Platform
-              <select id="schedPlatformSelect" class="select-input">
+              <select id="schedPlatformSelect" class="select-input" onchange="syncSchedPerDay()">
                 <option value="youtube">YouTube</option>
                 <option value="kick">Kick</option>
                 <option value="facebook">Facebook</option>
@@ -299,7 +299,13 @@
               </select>
             </label>
           </div>
-          <button id="btnScheduleBatch" class="btn btn-primary" onclick="scheduleAttachedBatch()">Schedule to Calendar</button>
+          <label>Videos Per Day (for this batch)
+            <input id="schedPerDayInput" type="number" min="1" max="12" value="2" />
+          </label>
+          <div class="toggle-row">
+            <button id="btnScheduleBatch" class="btn btn-primary" onclick="scheduleAttachedBatch()">Schedule to Calendar</button>
+            <button class="btn-chip btn-danger" onclick="clearPlatformCalendar()">Clear Schedule</button>
+          </div>
           <div id="attachStatus" class="status-msg"></div>
           <div id="attachedFilesList" class="runs-list" style="max-height: 180px; overflow-y: auto;"></div>
         </div>
@@ -380,6 +386,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>
