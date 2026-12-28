@@ -13,6 +13,8 @@ let targetsData = {
 };
 let scheduledCache = [];
 let uploadedCache = [];
+let historyAll = [];
+let historyFilter = "all";
 
 const PLATFORMS = [
   {
@@ -174,6 +176,7 @@ function switchTab(tabName, btn) {
     renderMediaPlatforms();
     loadMediaTargets();
   }
+  if (tabName === "history") loadHistory();
   if (tabName === "runs") loadRuns();
 }
 
@@ -608,6 +611,99 @@ async function sendPlatformChat() {
     loadPlatformData();
   } catch (err) {
     status.textContent = `Update failed: ${err.message}`;
+  }
+}
+
+function setHistoryFilter(plat) {
+  historyFilter = plat;
+  renderHistory();
+}
+
+async function loadHistory() {
+  const { repo, token } = getConfig();
+  const listEl = document.getElementById("historyList");
+  try {
+    const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } : {};
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/data/recent_videos.json`, { headers });
+    if (res.ok) {
+      historyAll = await res.json();
+      renderHistory();
+    } else {
+      listEl.innerHTML = `<p class="hint">No upload history found yet.</p>`;
+    }
+  } catch (err) {
+    listEl.innerHTML = `<p class="hint">Could not load history: ${err.message}</p>`;
+  }
+}
+
+function renderHistory() {
+  const filtersEl = document.getElementById("historyFilters");
+  const listEl = document.getElementById("historyList");
+  if (!filtersEl || !listEl) return;
+
+  const filterKeys = ["all", "youtube", "kick", "facebook", "instagram"];
+  filtersEl.innerHTML = filterKeys
+    .map((k) => `<button class="filter-pill ${historyFilter === k ? "active" : ""}" onclick="setHistoryFilter('${k}')">${k === "all" ? "All" : k.toUpperCase()}</button>`)
+    .join("");
+
+  const filtered = historyFilter === "all" ? historyAll : historyAll.filter((v) => v.platform === historyFilter);
+  if (!filtered.length) {
+    listEl.innerHTML = `<p class="hint">No uploads recorded for ${historyFilter}.</p>`;
+    return;
+  }
+
+  let lastDate = "";
+  const html = [];
+  filtered.forEach((v) => {
+    const dt = new Date(v.timestamp);
+    const dateLabel = Number.isNaN(dt.getTime()) ? "Recent" : dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    if (dateLabel !== lastDate) {
+      html.push(`<div class="section-label" style="margin-top:6px;">${dateLabel}</div>`);
+      lastDate = dateLabel;
+    }
+    const encUrl = encodeURIComponent(v.url || "");
+    const encPlat = encodeURIComponent(v.platform || "");
+    html.push(`<div class="run-item">
+      <div style="min-width:0;">
+        <div><strong>${v.title}</strong></div>
+        <div class="hint">${(v.platform || "").toUpperCase()} • ${v.format || "video"} • ${v.topic || ""}</div>
+      </div>
+      <div class="history-actions">
+        <a href="${v.url}" target="_blank" class="run-status status-${v.status || "uploaded"}">Open</a>
+        <button class="btn-chip btn-danger nowrap" onclick="deleteHistoryItem('${encPlat}', '${encUrl}')">Delete</button>
+      </div>
+    </div>`);
+  });
+  listEl.innerHTML = html.join("");
+}
+
+async function deleteHistoryItem(encPlat, encUrl) {
+  const platform = decodeURIComponent(encPlat);
+  const url = decodeURIComponent(encUrl);
+  const { repo, token } = getConfig();
+  const statusEl = document.getElementById("historyStatus");
+  if (!token) {
+    statusEl.textContent = "Please add your GitHub Token in Settings to delete from platform.";
+    return;
+  }
+  statusEl.textContent = `Deleting from ${platform} & History...`;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/delete_video.yml/dispatches`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: "main", inputs: { platform, url } }),
+      }
+    );
+    if (!res.ok) throw new Error(`${res.status}`);
+    historyAll = historyAll.filter((item) => item.url !== url);
+    renderHistory();
+    statusEl.textContent = platform === "youtube" || platform === "facebook"
+      ? `Delete triggered! Removing video from ${platform} and History.`
+      : `Removed from History! (Note: ${platform} VODs must be removed from ${platform} dashboard if needed.)`;
+  } catch (err) {
+    statusEl.textContent = `Delete failed: ${err.message}`;
   }
 }
 
