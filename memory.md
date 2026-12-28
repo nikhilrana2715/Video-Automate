@@ -56,6 +56,7 @@ All 7 reference videos (`478x850` vertical Reels/Shorts) were inspected and thei
 ---
 
 ## 5. Task Log
+- **2026-12-28 (Files/Folders/ZIP -> Full 2026-2027 Calendar):** Upgraded `Settings` in `frontend/` with custom SVG icons, **File Attachment** supporting individual files, full folders (`webkitdirectory`), and `.zip` archives (`JSZip`) with **Schedule to Calendar**, plus a full month-by-month **Dec 2026 – Dec 2027 Calendar** where clicking any date previews scheduled videos.
 - **2026-12-28 (Native Settings UI):** Redesigned `Settings` tab in `frontend/` as a native iOS/Android grouped settings menu with **Profile**, **Appearance**, **File Attachment**, **Calendar**, and **GitHub Connection** (hidden by default inside `Cloud Connections` drawer).
 - **2026-12-28 (Channels Dashboard):** Removed redundant `Daily Automation` card from `Channels` tab and upgraded it into a clean Creator Dashboard with KPI summary (`Channels`, `Daily Videos`, `Next IST`), `Active`/`Paused` channel badges, and `Watch Latest 3D Demo Preview`.
 - **2026-12-28 (History + Delete):** Added **History** tab (`Channels`, `Media`, `History`, `Runs`, `Settings`) to `frontend/` with KPI summary bar, custom platform dropdown selector (`All Platforms`, `YouTube`, `Kick`, `Facebook`, `Instagram`, etc.), structured video cards with `Preview` / `Open` / `Delete`, and `.github/workflows/delete_video.yml` + `backend/src/deleter.py`.

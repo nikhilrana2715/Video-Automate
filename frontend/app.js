@@ -87,6 +87,13 @@ async function installPWA() {
   document.getElementById("installBtn").classList.add("hidden");
 }
 
+let pendingBatchFiles = [];
+let sessionBlobUrls = {};
+let calendarSchedule = {};
+let calYear = 2026;
+let calMonth = 11; // 0-indexed: 11 = December 2026
+let selectedCalDate = "";
+
 function toggleSettingsPanel(panelId) {
   const target = document.getElementById(panelId);
   if (!target) return;
@@ -108,34 +115,192 @@ function saveProfile() {
   toggleSettingsPanel("panel-profile");
 }
 
-function handleFileAttach(input) {
-  const files = Array.from(input.files || []);
+function _renderAttachedFilesUI() {
+  const bar = document.getElementById("attachedCountBar");
   const listEl = document.getElementById("attachedFilesList");
   const summaryEl = document.getElementById("attachedSummary");
-  if (!files.length) return;
-  const meta = files.map((f) => ({ name: f.name, sizeKB: Math.max(1, Math.round(f.size / 1024)), type: f.type || "file" }));
-  localStorage.setItem("attached_files", JSON.stringify(meta));
-  if (summaryEl) summaryEl.textContent = `${meta.length} file(s) attached`;
+  if (summaryEl) summaryEl.textContent = pendingBatchFiles.length ? `${pendingBatchFiles.length} file(s) ready to schedule` : "Files, Folders & ZIP batches";
+  if (bar) {
+    bar.classList.toggle("hidden", !pendingBatchFiles.length);
+    bar.textContent = `${pendingBatchFiles.length} video/media file(s) detected — ready to schedule onto Calendar`;
+  }
   if (listEl) {
-    listEl.innerHTML = meta
-      .map((f) => `<div class="run-item"><div><strong>${f.name}</strong><div class="hint">${f.type} • ${f.sizeKB} KB</div></div><span class="run-status status-uploaded">Ready</span></div>`)
+    listEl.innerHTML = pendingBatchFiles
+      .map((f, i) => `<div class="run-item"><div><strong>${i + 1}. ${f.name}</strong><div class="hint">${f.sizeKB} KB</div></div><span class="run-status status-uploaded">Ready</span></div>`)
       .join("");
   }
 }
 
-function renderCalendar() {
-  const calEl = document.getElementById("calendarList");
-  if (!calEl) return;
-  const active = PLATFORMS.filter((p) => targetsData[p.id]?.verified && targetsData[p.id]?.automation_enabled !== false);
-  const days = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    const label = d.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" });
-    const slots = active.map((p) => `${p.name} (${targetsData[p.id]?.schedule_time || "07:30"} IST)`).join(" • ");
-    days.push(`<div class="run-item"><div><strong>${label}</strong><div class="hint">${slots || "No active channels"}</div></div><span class="run-status status-scheduled">${active.length}</span></div>`);
+function handleMediaFiles(fileList) {
+  const files = Array.from(fileList || []).filter((f) => /\.(mp4|mov|mkv|webm|avi|jpg|jpeg|png|mp3|wav)$/i.test(f.name) || f.type.startsWith("video/") || f.type.startsWith("image/") || f.type.startsWith("audio/"));
+  if (!files.length) {
+    document.getElementById("attachStatus").textContent = "No video/media files found in selection.";
+    return;
   }
-  calEl.innerHTML = days.join("");
+  pendingBatchFiles = files.map((f) => {
+    const key = `${f.name}_${f.size}`;
+    sessionBlobUrls[key] = URL.createObjectURL(f);
+    return { name: f.webkitRelativePath || f.name, sizeKB: Math.max(1, Math.round(f.size / 1024)), key };
+  });
+  document.getElementById("attachStatus").textContent = `Loaded ${pendingBatchFiles.length} file(s). Pick Start Date & tap Schedule to Calendar.`;
+  _renderAttachedFilesUI();
+}
+
+async function handleZipFile(zipFile) {
+  if (!zipFile) return;
+  const statusEl = document.getElementById("attachStatus");
+  if (typeof JSZip === "undefined") {
+    statusEl.textContent = "ZIP reader still loading — try again in a second.";
+    return;
+  }
+  statusEl.textContent = `Unpacking ${zipFile.name}...`;
+  try {
+    const zip = await JSZip.loadAsync(zipFile);
+    const entries = Object.values(zip.files).filter((e) => !e.dir && /\.(mp4|mov|mkv|webm|avi|jpg|jpeg|png|mp3|wav)$/i.test(e.name));
+    pendingBatchFiles = [];
+    for (const entry of entries) {
+      const blob = await entry.async("blob");
+      const key = `${entry.name}_${blob.size}`;
+      sessionBlobUrls[key] = URL.createObjectURL(blob);
+      pendingBatchFiles.push({ name: entry.name, sizeKB: Math.max(1, Math.round(blob.size / 1024)), key });
+    }
+    statusEl.textContent = `Extracted ${pendingBatchFiles.length} file(s) from ZIP! Tap Schedule to Calendar.`;
+    _renderAttachedFilesUI();
+  } catch (err) {
+    statusEl.textContent = `Could not read ZIP: ${err.message}`;
+  }
+}
+
+function scheduleAttachedBatch() {
+  const statusEl = document.getElementById("attachStatus");
+  if (!pendingBatchFiles.length) {
+    statusEl.textContent = "Please select Files, a Folder, or a ZIP first.";
+    return;
+  }
+  const startVal = document.getElementById("schedStartDate").value || new Date().toISOString().slice(0, 10);
+  const plat = document.getElementById("schedPlatformSelect").value || "youtube";
+  const timeStr = targetsData[plat]?.schedule_time || "07:30";
+  const [sy, sm, sd] = startVal.split("-").map(Number);
+
+  pendingBatchFiles.forEach((file, idx) => {
+    const d = new Date(sy, sm - 1, sd + idx);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!calendarSchedule[key]) calendarSchedule[key] = [];
+    calendarSchedule[key].push({
+      platform: plat,
+      title: file.name.split("/").pop().replace(/\.[^.]+$/, ""),
+      filename: file.name,
+      time: timeStr,
+      blobKey: file.key,
+    });
+  });
+
+  localStorage.setItem("calendar_schedule", JSON.stringify(calendarSchedule));
+  statusEl.textContent = `Scheduled ${pendingBatchFiles.length} video(s) starting ${startVal} on Calendar!`;
+  const calSum = document.getElementById("calSummary");
+  if (calSum) calSum.textContent = `${Object.values(calendarSchedule).flat().length} scheduled video(s)`;
+  selectedCalDate = startVal;
+  calYear = sy;
+  calMonth = sm - 1;
+}
+
+function _initCalendarMonths() {
+  const sel = document.getElementById("calMonthSelect");
+  if (!sel || sel.options.length) return;
+  const months = [{ y: 2026, m: 11 }];
+  for (let m = 0; m < 12; m++) months.push({ y: 2027, m });
+  sel.innerHTML = months
+    .map(({ y, m }) => {
+      const label = new Date(y, m, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+      return `<option value="${y}-${m}">${label}</option>`;
+    })
+    .join("");
+}
+
+function shiftCalendarMonth(delta) {
+  const curIdx = calYear === 2026 ? 0 : calMonth + 1;
+  const nextIdx = Math.max(0, Math.min(12, curIdx + delta));
+  if (nextIdx === 0) {
+    calYear = 2026;
+    calMonth = 11;
+  } else {
+    calYear = 2027;
+    calMonth = nextIdx - 1;
+  }
+  renderCalendar();
+}
+
+function onCalendarMonthSelect(val) {
+  const [y, m] = val.split("-").map(Number);
+  calYear = y;
+  calMonth = m;
+  renderCalendar();
+}
+
+function selectCalendarDate(dateKey) {
+  selectedCalDate = dateKey;
+  renderCalendar();
+}
+
+function openCalendarVideoPreview(dateKey, idx) {
+  const item = (calendarSchedule[dateKey] || [])[idx];
+  if (!item) return;
+  const videoSrc = sessionBlobUrls[item.blobKey] || "./previews/sample_preview.mp4";
+  document.getElementById("modalTitle").textContent = item.title;
+  document.getElementById("modalBody").innerHTML = `
+    <video class="yt-embed" controls playsinline autoplay muted preload="metadata" poster="./previews/sample_thumb.jpg">
+      <source src="${videoSrc}" type="video/mp4" />
+    </video>
+    <div class="preview-box">
+      <div><strong>Scheduled Date:</strong> ${dateKey} at ${item.time} IST</div>
+      <div><strong>Platform:</strong> ${item.platform.toUpperCase()}</div>
+      <div class="hint" style="margin-top:4px;"><strong>File:</strong> ${item.filename}</div>
+    </div>
+  `;
+  document.getElementById("previewModal").classList.remove("hidden");
+}
+
+function renderCalendar() {
+  _initCalendarMonths();
+  const sel = document.getElementById("calMonthSelect");
+  if (sel) sel.value = `${calYear}-${calMonth}`;
+  const grid = document.getElementById("calGrid");
+  const listEl = document.getElementById("calendarList");
+  const titleEl = document.getElementById("calSelectedTitle");
+  if (!grid || !listEl) return;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const cells = [];
+  for (let e = 0; e < firstDay; e++) cells.push(`<div class="cal-day empty"></div>`);
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const count = (calendarSchedule[key] || []).length;
+    const isSel = selectedCalDate === key;
+    cells.push(`<button class="cal-day ${isSel ? "selected" : ""}" onclick="selectCalendarDate('${key}')">
+      <span>${day}</span>
+      ${count ? `<span class="cal-dot">${count}</span>` : ""}
+    </button>`);
+  }
+  grid.innerHTML = cells.join("");
+
+  if (!selectedCalDate) {
+    selectedCalDate = new Date().toISOString().slice(0, 10);
+  }
+  if (titleEl) titleEl.textContent = `Scheduled for ${selectedCalDate}`;
+  const dayItems = calendarSchedule[selectedCalDate] || [];
+  if (dayItems.length) {
+    listEl.innerHTML = dayItems
+      .map((item, i) => `<div class="run-item">
+        <div><strong>${item.title}</strong><div class="hint">${item.platform.toUpperCase()} • ${item.time} IST • ${item.filename}</div></div>
+        <button class="run-status status-scheduled" onclick="openCalendarVideoPreview('${selectedCalDate}', ${i})">Preview</button>
+      </div>`)
+      .join("");
+  } else {
+    const active = PLATFORMS.filter((p) => targetsData[p.id]?.verified && targetsData[p.id]?.automation_enabled !== false);
+    listEl.innerHTML = `<div class="run-item"><div><strong>Auto-Trending Slots (${active.length})</strong><div class="hint">${active.map((p) => `${p.name} (${targetsData[p.id]?.schedule_time || "07:30"})`).join(" • ")}</div></div><span class="run-status status-scheduled">Auto</span></div>`;
+  }
 }
 
 function setTheme(mode) {
@@ -977,6 +1142,13 @@ window.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("profileDisplayHandle")) document.getElementById("profileDisplayHandle").textContent = `${pHandle} • Creator Studio`;
   if (document.getElementById("profNameInput")) document.getElementById("profNameInput").value = pName;
   if (document.getElementById("profHandleInput")) document.getElementById("profHandleInput").value = pHandle;
+  try {
+    const cachedCal = localStorage.getItem("calendar_schedule");
+    if (cachedCal) calendarSchedule = JSON.parse(cachedCal);
+  } catch {}
+  if (document.getElementById("schedStartDate")) document.getElementById("schedStartDate").value = new Date().toISOString().slice(0, 10);
+  const totalCal = Object.values(calendarSchedule).flat().length;
+  if (totalCal && document.getElementById("calSummary")) document.getElementById("calSummary").textContent = `${totalCal} scheduled video(s)`;
   const ghSum = document.getElementById("ghConnSummary");
   if (ghSum) ghSum.textContent = token ? "Connected (Hidden)" : "Cloud Connections (Hidden)";
   updateCountdown();
