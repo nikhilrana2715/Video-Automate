@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=21" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="manifest" href="manifest.json?v=22" />
+  <link rel="stylesheet" href="styles.css?v=22" />
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
 <body>
@@ -268,7 +268,12 @@
             <h2>File Attachment</h2>
             <button class="btn-chip nowrap" onclick="toggleSettingsPanel('panel-files')">Close</button>
           </div>
-          <p class="hint">Attach individual files, an entire folder (e.g. 30 videos), or a .zip archive, then schedule them onto the Calendar.</p>
+          <p class="hint">Choose Video Type first, then attach individual files, an entire folder, or a .zip archive and schedule onto the Calendar.</p>
+
+          <div class="seg-control" style="width: 100%; padding: 4px;">
+            <button id="btnTypeShort" type="button" class="seg-btn active-theme" style="flex:1;padding:9px;" onclick="setAttachVideoType('short')">Short Video (Shorts / Reels)</button>
+            <button id="btnTypeLong" type="button" class="seg-btn" style="flex:1;padding:9px;" onclick="setAttachVideoType('long')">Long Video (16:9)</button>
+          </div>
 
           <div class="attach-grid">
             <label class="attach-btn">
@@ -386,6 +391,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

@@ -88,6 +88,7 @@ async function installPWA() {
 }
 
 let pendingBatchFiles = [];
+let attachVideoType = "short";
 let sessionBlobUrls = {};
 let calendarSchedule = {};
 let calYear = 2026;
@@ -115,18 +116,35 @@ function saveProfile() {
   toggleSettingsPanel("panel-profile");
 }
 
+function setAttachVideoType(vtype) {
+  attachVideoType = vtype === "long" ? "long" : "short";
+  const sBtn = document.getElementById("btnTypeShort");
+  const lBtn = document.getElementById("btnTypeLong");
+  if (sBtn && lBtn) {
+    sBtn.classList.toggle("active-theme", attachVideoType === "short");
+    lBtn.classList.toggle("active-theme", attachVideoType === "long");
+  }
+}
+
+function _formatAutoTitle(filename, vtype) {
+  const clean = filename.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+  const base = clean.replace(/\b\w/g, (c) => c.toUpperCase());
+  return vtype === "short" ? `${base} #Shorts` : base;
+}
+
 function _renderAttachedFilesUI() {
   const bar = document.getElementById("attachedCountBar");
   const listEl = document.getElementById("attachedFilesList");
   const summaryEl = document.getElementById("attachedSummary");
-  if (summaryEl) summaryEl.textContent = pendingBatchFiles.length ? `${pendingBatchFiles.length} file(s) ready to schedule` : "Files, Folders & ZIP batches";
+  const typeLabel = attachVideoType === "short" ? "SHORT" : "LONG";
+  if (summaryEl) summaryEl.textContent = pendingBatchFiles.length ? `${pendingBatchFiles.length} ${typeLabel} file(s) ready` : "Files, Folders & ZIP batches";
   if (bar) {
     bar.classList.toggle("hidden", !pendingBatchFiles.length);
-    bar.textContent = `${pendingBatchFiles.length} video/media file(s) detected — ready to schedule onto Calendar`;
+    bar.textContent = `${pendingBatchFiles.length} ${typeLabel} video(s) detected — ready to schedule onto Calendar`;
   }
   if (listEl) {
     listEl.innerHTML = pendingBatchFiles
-      .map((f, i) => `<div class="run-item"><div><strong>${i + 1}. ${f.name}</strong><div class="hint">${f.sizeKB} KB</div></div><span class="run-status status-uploaded">Ready</span></div>`)
+      .map((f, i) => `<div class="run-item"><div><strong>${i + 1}. ${_formatAutoTitle(f.name, attachVideoType)}</strong><div class="hint">${f.name} • ${f.sizeKB} KB</div></div><span class="run-status status-uploaded">${typeLabel}</span></div>`)
       .join("");
   }
 }
@@ -226,7 +244,8 @@ function scheduleAttachedBatch() {
     if (!calendarSchedule[key]) calendarSchedule[key] = [];
     calendarSchedule[key].push({
       platform: plat,
-      title: file.name.split("/").pop().replace(/\.[^.]+$/, ""),
+      videoType: attachVideoType,
+      title: _formatAutoTitle(file.name, attachVideoType),
       filename: file.name,
       time: timeStr,
       blobKey: file.key,
@@ -332,7 +351,7 @@ function renderCalendar() {
   if (dayItems.length) {
     listEl.innerHTML = dayItems
       .map((item, i) => `<div class="run-item">
-        <div><strong>${item.title}</strong><div class="hint">${item.platform.toUpperCase()} • ${item.time} IST • ${item.filename}</div></div>
+        <div><strong>${item.title}</strong><div class="hint">${item.platform.toUpperCase()} • ${(item.videoType || "short").toUpperCase()} • ${item.time} IST • ${item.filename}</div></div>
         <button class="run-status status-scheduled" onclick="openCalendarVideoPreview('${selectedCalDate}', ${i})">Preview</button>
       </div>`)
       .join("");
