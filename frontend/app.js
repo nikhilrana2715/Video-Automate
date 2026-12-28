@@ -127,21 +127,49 @@ function renderHomeChannels() {
   const container = document.getElementById("homeChannelsList");
   if (!container) return;
   const active = PLATFORMS.filter((p) => targetsData[p.id]?.verified && targetsData[p.id]?.identifier);
+  const running = active.filter((p) => targetsData[p.id]?.automation_enabled !== false);
+  const totalDaily = running.reduce((sum, p) => sum + Number(targetsData[p.id]?.daily_quota || 3), 0);
+  const nextTimes = running.map((p) => targetsData[p.id]?.schedule_time || "07:30").sort();
+
+  const cEl = document.getElementById("dashActiveCount");
+  const qEl = document.getElementById("dashDailyQuota");
+  const nEl = document.getElementById("dashNextTime");
+  if (cEl) cEl.textContent = String(active.length);
+  if (qEl) qEl.textContent = String(totalDaily);
+  if (nEl) nEl.textContent = nextTimes[0] || "07:30";
+
   container.innerHTML = active
     .map((p) => {
       const cfg = targetsData[p.id];
+      const isPaused = cfg.automation_enabled === false;
+      const badge = isPaused
+        ? `<span class="run-status status-failure">Paused</span>`
+        : `<span class="run-status status-uploaded">Active</span>`;
       return `<button class="platform-card" onclick="openPlatform('${p.id}')">
         <div class="plat-left">
           ${renderPlatformIcon(p)}
           <div>
             <strong>${p.name}</strong>
-            <span>${cfg.identifier} • ${cfg.daily_quota || 3}/day at ${cfg.schedule_time || "07:30"} IST</span>
+            <span>${cfg.identifier} • ${cfg.daily_quota || 3}/day • ${cfg.schedule_time || "07:30"} IST</span>
           </div>
         </div>
-        <span class="arrow">Open &rarr;</span>
+        ${badge}
       </button>`;
     })
     .join("");
+}
+
+function openLatestDemoPreview() {
+  document.getElementById("modalTitle").textContent = "Latest 3D Demo Preview";
+  document.getElementById("modalBody").innerHTML = `
+    <video class="yt-embed" controls playsinline autoplay muted preload="metadata" poster="./previews/sample_thumb.jpg">
+      <source src="./previews/sample_preview.mp4" type="video/mp4" />
+    </video>
+    <div class="preview-box">
+      <div class="hint">This is your latest generated 3D Hindi video preview. Open any channel card to inspect its scheduled queue, uploaded videos, or customize its AI prompt.</div>
+    </div>
+  `;
+  document.getElementById("previewModal").classList.remove("hidden");
 }
 
 function renderMediaPlatforms() {

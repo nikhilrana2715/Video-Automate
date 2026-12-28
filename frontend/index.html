@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=17" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="manifest" href="manifest.json?v=18" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <div class="app-shell">
@@ -30,36 +30,27 @@
     </button>
 
     <main class="content">
-      <!-- Tab 1: Channels (Dynamically shows all verified platforms) -->
+      <!-- Tab 1: Channels (Clean Creator Dashboard) -->
       <section id="tab-home" class="tab-panel active">
         <div class="card">
           <div class="card-head">
-            <h2>Active Channels</h2>
-            <span id="scheduleStateBadge" class="live-dot">ACTIVE (Daily)</span>
+            <h2>Creator Dashboard</h2>
+            <span id="scheduleStateBadge" class="live-dot">ACTIVE</span>
           </div>
-          <p class="hint">Verified platforms from Media appear here automatically. Tap any channel to review videos or chat with AI.</p>
-          <div id="homeChannelsList" class="platform-list"></div>
-        </div>
 
-        <div class="card" style="margin-top: 12px;">
-          <div class="card-head">
-            <h2>Daily Automation</h2>
+          <div class="history-stats">
+            <div class="h-stat"><strong id="dashActiveCount">0</strong><span>Channels</span></div>
+            <div class="h-stat"><strong id="dashDailyQuota">0</strong><span>Daily Videos</span></div>
+            <div class="h-stat"><strong id="dashNextTime">07:30</strong><span>Next IST</span></div>
           </div>
-          <div class="toggle-row">
-            <button class="btn-chip" onclick="setWorkflowState(true)">Resume Daily</button>
-            <button class="btn-chip btn-danger" onclick="setWorkflowState(false)">Pause Daily</button>
-          </div>
-          <div class="btn-stack" style="margin-top: 4px;">
-            <button class="btn btn-primary" onclick="triggerRun(true, false)">
-              <span>Run 1-Video Demo (Live)</span>
-              <small>All Active Channels</small>
-            </button>
-            <button class="btn btn-accent" onclick="triggerRun(false, false)">
-              <span>Run Full Daily Batch</span>
-              <small>Scheduled Queue</small>
-            </button>
-          </div>
-          <div id="actionStatus" class="status-msg"></div>
+
+          <div class="section-label" style="margin-top: 4px;">Connected Channels</div>
+          <div id="homeChannelsList" class="platform-list"></div>
+
+          <button class="btn btn-primary" style="margin-top: 4px;" onclick="openLatestDemoPreview()">
+            <span>Watch Latest 3D Demo Preview</span>
+            <small>In-App Player</small>
+          </button>
         </div>
       </section>
 
@@ -255,6 +246,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
