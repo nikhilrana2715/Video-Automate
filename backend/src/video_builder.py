@@ -418,6 +418,21 @@ def build_video_assets(plan: VideoPlan, settings: Settings, work_dir: Path) -> B
     # Match video duration tightly to spoken audio so subtitles never drift ahead of voice
     target_duration = max(min(audio_duration, float(spec.max_seconds)), 8.0)
 
+    thumb_path = work_dir / "thumbnail.jpg"
+    _create_thumbnail(plan, spec, thumb_path)
+
+    # Primary: Claude Code-to-Video renderer (GPU-accelerated on Google Colab)
+    from src.claude_renderer import render_with_claude
+
+    claude_video = render_with_claude(plan, audio_path, target_duration, settings, work_dir)
+    if claude_video and claude_video.exists():
+        return BuiltAssets(
+            video_path=claude_video,
+            subtitle_path=srt_path,
+            thumbnail_path=thumb_path,
+            duration_seconds=target_duration,
+        )
+
     # Generate scene clips
     palette = ["0x0f172a", "0x1e1b4b", "0x172554", "0x31102f", "0x064e3b"]
     clip_paths: List[Path] = []

@@ -26,6 +26,8 @@ class Settings(BaseModel):
     credentials_dir: Path = ROOT_DIR / "credentials"
 
     # AI & Video generation
+    anthropic_api_key: str = Field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY", ""))
+    claude_model: str = Field(default_factory=lambda: os.getenv("CLAUDE_MODEL", "claude-sonnet-4-20250514"))
     gemini_api_key: str = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     minimax_api_key: str = Field(default_factory=lambda: os.getenv("MINIMAX_API_KEY", ""))
     hailuo_model: str = Field(default_factory=lambda: os.getenv("HAILUO_MODEL", "MiniMax-Hailuo-02"))

@@ -19,7 +19,9 @@
   - `backend/src/config.py` — Loads `.env` and resolves repo root (`ROOT_DIR`).
   - `backend/src/trends.py` — Platform-specific topic pools + Dec 25–31 Automation Journey series + Google Trends RSS.
   - `backend/src/metadata.py` — Gemini (`gemini-2.5-flash`) SEO titles, descriptions, hashtags, and pure Devanagari Hindi narration scripts calibrated to the 7 reference video styles.
-  - `backend/src/video_builder.py` — Hailuo (`MiniMax-Hailuo-02`) -> Muse AI -> Nano Banana (`gemini-2.5-flash-image`) / Pollinations 3D CGI (5s spacing + scene reuse fallback) + MiniMax (`speech-02-hd`) / `edge-tts` (`hi-IN-MadhurNeural`, `hi-IN-SwaraNeural`) + ambient audio + Pillow thumbnails.
+  - `backend/src/claude_renderer.py` — Claude (`claude-sonnet-4-20250514`) code-to-video renderer that writes & executes Python/PIL/FFmpeg animation scripts (with `h264_nvenc` GPU support on Google Colab).
+  - `backend/src/video_builder.py` — Tries Claude Code-to-Video first, then Hailuo (`MiniMax-Hailuo-02`) -> Muse AI -> Nano Banana (`gemini-2.5-flash-image`) / Pollinations 3D CGI + MiniMax (`speech-02-hd`) / `edge-tts` (`hi-IN-MadhurNeural`, `hi-IN-SwaraNeural`) + ambient audio + Pillow thumbnails.
+- **`colab/`** — `AutoVideo_Colab_GPU.ipynb` (Google Colab T4/L4 GPU runner for Claude code-to-video rendering + YouTube/Kick live upload).
   - `backend/src/publishers.py` — YouTube Data API v3 (with `@ran_n_vlogs` channel ID guard), Kick RTMPS (`/app/`), Facebook Graph API (`video_reels`).
   - `backend/src/main.py` — Daily catch-up scheduler (`--check-schedule` using `data/last_run_dates.json`), `--dry-run`, `--live`, `--test-one-each`, `--platforms`.
   - `backend/scripts/` — `run_daily.bat` & `setup_scheduler.ps1`.
@@ -54,4 +56,5 @@ All 7 reference videos (`478x850` vertical Reels/Shorts) were inspected and thei
 ---
 
 ## 5. Task Log
+- **2026-12-28:** Integrated **Claude Code-to-Video renderer** (`backend/src/claude_renderer.py` using `ANTHROPIC_API_KEY`) into `backend/src/video_builder.py` with automatic NVIDIA GPU (`h264_nvenc`) acceleration, created `colab/AutoVideo_Colab_GPU.ipynb` for Google Colab GPU execution, and simplified repo layout.
 - **2026-12-26:** Added per-platform **Stop / Start Automation** toggle (`automation_enabled` in `config/platform_targets.json`) at top-left of every platform's `Media` detail page in `frontend/`, and updated `backend/src/main.py` (`_disabled_platforms`) so paused platforms are skipped in both scheduled and manual runs.
