@@ -56,5 +56,5 @@ All 7 reference videos (`478x850` vertical Reels/Shorts) were inspected and thei
 ---
 
 ## 5. Task Log
-- **2026-12-28:** Integrated **Claude Code-to-Video renderer** (`backend/src/claude_renderer.py` using `ANTHROPIC_API_KEY`) into `backend/src/video_builder.py` with automatic NVIDIA GPU (`h264_nvenc`) acceleration, created `colab/AutoVideo_Colab_GPU.ipynb` for Google Colab GPU execution, and simplified repo layout.
+- **2026-12-28:** Integrated **Claude Code-to-Video renderer** (`backend/src/claude_renderer.py`) with **free Gemini (`gemini-2.5-flash`) Code-to-Video fallback** (since Anthropic key requires \$5 minimum credit balance), GPU (`h264_nvenc`) support, and `colab/AutoVideo_Colab_GPU.ipynb`.
 - **2026-12-26:** Added per-platform **Stop / Start Automation** toggle (`automation_enabled` in `config/platform_targets.json`) at top-left of every platform's `Media` detail page in `frontend/`, and updated `backend/src/main.py` (`_disabled_platforms`) so paused platforms are skipped in both scheduled and manual runs.
