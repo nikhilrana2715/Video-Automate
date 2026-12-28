@@ -102,6 +102,7 @@ function toggleSettingsPanel(panelId) {
   document.querySelectorAll(".settings-drawer").forEach((el) => el.classList.add("hidden"));
   if (wasHidden) {
     target.classList.remove("hidden");
+    if (panelId === "panel-files") renderTargetPlatformDropdown();
     if (panelId === "panel-calendar") renderCalendar();
   }
 }
@@ -397,6 +398,22 @@ function renderPlatformIcon(p) {
   </div>`;
 }
 
+function renderTargetPlatformDropdown() {
+  const sel = document.getElementById("schedPlatformSelect");
+  if (!sel) return;
+  const prev = sel.value;
+  const active = PLATFORMS.filter((p) => targetsData[p.id]?.verified && targetsData[p.id]?.identifier);
+  if (!active.length) {
+    sel.innerHTML = `<option value="">No verified channels</option>`;
+    return;
+  }
+  sel.innerHTML = active
+    .map((p) => `<option value="${p.id}">${p.name} (${targetsData[p.id].identifier})</option>`)
+    .join("");
+  if (active.some((p) => p.id === prev)) sel.value = prev;
+  syncSchedPerDay();
+}
+
 function renderHomeChannels() {
   const container = document.getElementById("homeChannelsList");
   if (!container) return;
@@ -431,6 +448,7 @@ function renderHomeChannels() {
       </button>`;
     })
     .join("");
+  renderTargetPlatformDropdown();
 }
 
 function openLatestDemoPreview() {

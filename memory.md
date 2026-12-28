@@ -56,6 +56,7 @@ All 7 reference videos (`478x850` vertical Reels/Shorts) were inspected and thei
 ---
 
 ## 5. Task Log
+- **2026-12-29 (Dynamic Target Platform Dropdown):** Synced `File Attachment -> Target Platform` dropdown (`renderTargetPlatformDropdown`) 1:1 with verified active channels so adding/removing channels in `Media` automatically updates the `Target Platform` list (`v23`).
 - **2026-12-28 (Desktop Responsive + Short/Long Selector):** Added **Short Video (Shorts/Reels) vs Long Video (16:9)** selector with auto-formatted titles in `File Attachment` and added a full **Desktop Sidebar + 2-Column Studio Layout** (`>= 900px`) while preserving the native Mobile PWA view (`v22`).
 - **2026-12-28 (Calendar Batching Fix):** Fixed duplicate entries & added `Videos Per Day` (`Math.floor(idx / perDay)`) distribution with natural filename sorting, per-platform schedule replacement, and `Clear Schedule` in `frontend/` (`v21`).
 - **2026-12-28 (Files/Folders/ZIP -> Full 2026-2027 Calendar):** Upgraded `Settings` in `frontend/` with custom SVG icons, **File Attachment** supporting individual files, full folders (`webkitdirectory`), and `.zip` archives (`JSZip`) with **Schedule to Calendar**, plus a full month-by-month **Dec 2026 – Dec 2027 Calendar** where clicking any date previews scheduled videos.
