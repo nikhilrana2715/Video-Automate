@@ -73,20 +73,6 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  document.getElementById("installBtn").classList.remove("hidden");
-});
-
-async function installPWA() {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  document.getElementById("installBtn").classList.add("hidden");
-}
-
 let pendingBatchFiles = [];
 let attachVideoType = "short";
 let sessionBlobUrls = {};
@@ -379,23 +365,7 @@ function setTheme(mode) {
 }
 
 function renderPlatformIcon(p) {
-  const slugMap = {
-    youtube: "youtube",
-    kick: "kick",
-    facebook: "facebook",
-    instagram: "instagram",
-    x: "x",
-    threads: "threads",
-    linkedin: "linkedin",
-    tiktok: "tiktok",
-    snapchat: "snapchat",
-    pinterest: "pinterest",
-  };
-  const iconColor = p.fg === "#000000" || p.fg === "#050505" ? "000000" : "ffffff";
-  const slug = slugMap[p.id] || p.id;
-  return `<div class="plat-icon" style="background:${p.bg};color:${p.fg};">
-    <img src="https://cdn.simpleicons.org/${slug}/${iconColor}" alt="${p.name}" style="width:20px;height:20px;display:block;" onerror="this.outerHTML='${p.name[0]}'" />
-  </div>`;
+  return `<div class="plat-icon" style="background:${p.bg};color:${p.fg};">${p.svg}</div>`;
 }
 
 function renderTargetPlatformDropdown() {
@@ -612,13 +582,30 @@ function extractIdentifier(platform, raw) {
 
 async function loadMediaTargets() {
   const { repo, token } = getConfig();
+  let localCache = null;
+  try {
+    const raw = localStorage.getItem("targets_cache");
+    if (raw) localCache = JSON.parse(raw);
+  } catch {}
+
   try {
     const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } : {};
-    const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json`, { headers });
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json?t=${Date.now()}`, {
+      headers,
+      cache: "no-store",
+    });
     if (res.ok) {
       const fileObj = await res.json();
       targetsSha = fileObj.sha;
-      targetsData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
+      const remoteData = JSON.parse(decodeURIComponent(escape(atob(fileObj.content.replace(/\n/g, "")))));
+      if (localCache) {
+        for (const [k, v] of Object.entries(localCache)) {
+          if (v?.verified && v?.identifier && (!remoteData[k]?.verified || !remoteData[k]?.identifier)) {
+            remoteData[k] = v;
+          }
+        }
+      }
+      targetsData = remoteData;
       localStorage.setItem("targets_cache", JSON.stringify(targetsData));
       renderHomeChannels();
       renderMediaPlatforms();
@@ -643,6 +630,7 @@ async function verifyAndSaveMediaTarget() {
     url: raw,
     identifier: parsed,
     verified: true,
+    automation_enabled: targetsData[activeMediaPlatform]?.automation_enabled !== false,
     schedule_time: schedTime,
     daily_quota: quota,
   };
@@ -650,14 +638,20 @@ async function verifyAndSaveMediaTarget() {
   renderHomeChannels();
   renderMediaPlatforms();
   updateCountdown();
-  updateCountdown();
 
   if (!token) {
-    status.textContent = `Verified locally (${parsed}). Add GitHub Token in Settings to sync to cloud.`;
+    status.textContent = `Verified locally (${parsed}). Add GitHub Token in Settings to sync permanently to cloud.`;
     return;
   }
   status.textContent = "Verifying and saving to cloud...";
   try {
+    if (!targetsSha) {
+      const shaRes = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+        cache: "no-store",
+      });
+      if (shaRes.ok) targetsSha = (await shaRes.json()).sha;
+    }
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(targetsData, null, 2))));
     const res = await fetch(`https://api.github.com/repos/${repo}/contents/config/platform_targets.json`, {
       method: "PUT",
@@ -668,9 +662,9 @@ async function verifyAndSaveMediaTarget() {
     const updated = await res.json();
     targetsSha = updated.content.sha;
     document.getElementById("mediaVerifiedBadge").textContent = "Verified";
-    status.textContent = `Verified & Saved! ${parsed} is now active in Channels (${schedTime} IST).`;
+    status.textContent = `Verified & Saved permanently! ${parsed} is now active in Channels (${schedTime} IST).`;
   } catch (err) {
-    status.textContent = `Save failed: ${err.message}`;
+    status.textContent = `Cloud save failed (${err.message}) — kept locally.`;
   }
 }
 
