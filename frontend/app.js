@@ -87,6 +87,57 @@ async function installPWA() {
   document.getElementById("installBtn").classList.add("hidden");
 }
 
+function toggleSettingsPanel(panelId) {
+  const target = document.getElementById(panelId);
+  if (!target) return;
+  const wasHidden = target.classList.contains("hidden");
+  document.querySelectorAll(".settings-drawer").forEach((el) => el.classList.add("hidden"));
+  if (wasHidden) {
+    target.classList.remove("hidden");
+    if (panelId === "panel-calendar") renderCalendar();
+  }
+}
+
+function saveProfile() {
+  const name = document.getElementById("profNameInput").value.trim() || "Nikhil Rana";
+  const handle = document.getElementById("profHandleInput").value.trim() || "@ran_n_vlogs";
+  localStorage.setItem("prof_name", name);
+  localStorage.setItem("prof_handle", handle);
+  document.getElementById("profileDisplayName").textContent = name;
+  document.getElementById("profileDisplayHandle").textContent = `${handle} • Creator Studio`;
+  toggleSettingsPanel("panel-profile");
+}
+
+function handleFileAttach(input) {
+  const files = Array.from(input.files || []);
+  const listEl = document.getElementById("attachedFilesList");
+  const summaryEl = document.getElementById("attachedSummary");
+  if (!files.length) return;
+  const meta = files.map((f) => ({ name: f.name, sizeKB: Math.max(1, Math.round(f.size / 1024)), type: f.type || "file" }));
+  localStorage.setItem("attached_files", JSON.stringify(meta));
+  if (summaryEl) summaryEl.textContent = `${meta.length} file(s) attached`;
+  if (listEl) {
+    listEl.innerHTML = meta
+      .map((f) => `<div class="run-item"><div><strong>${f.name}</strong><div class="hint">${f.type} • ${f.sizeKB} KB</div></div><span class="run-status status-uploaded">Ready</span></div>`)
+      .join("");
+  }
+}
+
+function renderCalendar() {
+  const calEl = document.getElementById("calendarList");
+  if (!calEl) return;
+  const active = PLATFORMS.filter((p) => targetsData[p.id]?.verified && targetsData[p.id]?.automation_enabled !== false);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const label = d.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" });
+    const slots = active.map((p) => `${p.name} (${targetsData[p.id]?.schedule_time || "07:30"} IST)`).join(" • ");
+    days.push(`<div class="run-item"><div><strong>${label}</strong><div class="hint">${slots || "No active channels"}</div></div><span class="run-status status-scheduled">${active.length}</span></div>`);
+  }
+  calEl.innerHTML = days.join("");
+}
+
 function setTheme(mode) {
   document.documentElement.setAttribute("data-theme", mode);
   document.body.setAttribute("data-theme", mode);
@@ -461,7 +512,9 @@ function saveConfig() {
   const token = document.getElementById("ghToken").value.trim();
   localStorage.setItem("gh_repo", repo);
   localStorage.setItem("gh_token", token);
-  document.getElementById("saveStatus").textContent = "Saved! Ready to control cloud runs.";
+  document.getElementById("saveStatus").textContent = "Saved! Cloud connection active.";
+  const sum = document.getElementById("ghConnSummary");
+  if (sum) sum.textContent = token ? "Connected (Hidden)" : "Cloud Connections (Hidden)";
   loadWorkflowState();
   loadMediaTargets();
   loadRuns();
@@ -918,6 +971,14 @@ window.addEventListener("DOMContentLoaded", () => {
   const { repo, token } = getConfig();
   document.getElementById("ghRepo").value = repo;
   document.getElementById("ghToken").value = token;
+  const pName = localStorage.getItem("prof_name") || "Nikhil Rana";
+  const pHandle = localStorage.getItem("prof_handle") || "@ran_n_vlogs";
+  if (document.getElementById("profileDisplayName")) document.getElementById("profileDisplayName").textContent = pName;
+  if (document.getElementById("profileDisplayHandle")) document.getElementById("profileDisplayHandle").textContent = `${pHandle} • Creator Studio`;
+  if (document.getElementById("profNameInput")) document.getElementById("profNameInput").value = pName;
+  if (document.getElementById("profHandleInput")) document.getElementById("profHandleInput").value = pHandle;
+  const ghSum = document.getElementById("ghConnSummary");
+  if (ghSum) ghSum.textContent = token ? "Connected (Hidden)" : "Cloud Connections (Hidden)";
   updateCountdown();
   setInterval(updateCountdown, 60000);
   renderHomeChannels();

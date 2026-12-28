@@ -9,8 +9,8 @@
   <title>AutoVideo Studio</title>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json?v=18" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="manifest" href="manifest.json?v=19" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <div class="app-shell">
@@ -178,34 +178,118 @@
         </div>
       </section>
 
-      <!-- Tab 4: Settings -->
+      <!-- Tab 4: Settings (Native iOS/Android Grouped Settings UI) -->
       <section id="tab-settings" class="tab-panel">
-        <div class="card">
-          <div class="card-head">
-            <h2>Appearance</h2>
-            <span id="themeLabel" class="badge-soft">Dark Mode</span>
+        <!-- Profile Header Card -->
+        <div class="card profile-banner" onclick="toggleSettingsPanel('panel-profile')">
+          <div class="plat-left">
+            <img src="icon-192.png" alt="Profile" class="profile-avatar" />
+            <div>
+              <strong id="profileDisplayName">Nikhil Rana</strong>
+              <span id="profileDisplayHandle" class="hint">@ran_n_vlogs • Creator Studio</span>
+            </div>
           </div>
-          <div class="toggle-row">
-            <button id="btnDarkTheme" class="btn-chip" onclick="setTheme('dark')">Dark Obsidian</button>
-            <button id="btnLightTheme" class="btn-chip" onclick="setTheme('light')">Light Ivory</button>
-          </div>
+          <span class="arrow">Edit &rsaquo;</span>
         </div>
 
-        <div class="card" style="margin-top: 12px;">
+        <div id="panel-profile" class="card settings-drawer hidden" style="margin-top: 10px;">
           <div class="card-head">
-            <h2>Cloud Connection</h2>
-            <span class="hint">Saved locally on phone</span>
+            <h2>Creator Profile</h2>
+            <button class="btn-chip nowrap" onclick="toggleSettingsPanel('panel-profile')">Done</button>
           </div>
+          <label>Display Name
+            <input id="profNameInput" type="text" placeholder="Nikhil Rana" />
+          </label>
+          <label>Primary Handle
+            <input id="profHandleInput" type="text" placeholder="@ran_n_vlogs" />
+          </label>
+          <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+        </div>
+
+        <!-- Grouped Settings List -->
+        <div class="settings-group" style="margin-top: 12px;">
+          <div class="settings-row-static">
+            <div class="s-row-left">
+              <span class="s-icon">◐</span>
+              <span>Appearance</span>
+            </div>
+            <div class="seg-control">
+              <button id="btnDarkTheme" class="seg-btn" onclick="setTheme('dark')">Dark</button>
+              <button id="btnLightTheme" class="seg-btn" onclick="setTheme('light')">Light</button>
+            </div>
+          </div>
+
+          <button class="settings-row" onclick="toggleSettingsPanel('panel-files')">
+            <div class="s-row-left">
+              <span class="s-icon">📎</span>
+              <div>
+                <strong>File Attachment</strong>
+                <span id="attachedSummary" class="hint">Attach reference media or assets</span>
+              </div>
+            </div>
+            <span class="s-chev">&rsaquo;</span>
+          </button>
+
+          <button class="settings-row" onclick="toggleSettingsPanel('panel-calendar')">
+            <div class="s-row-left">
+              <span class="s-icon">📅</span>
+              <div>
+                <strong>Calendar</strong>
+                <span class="hint">Upcoming 7-day upload schedule</span>
+              </div>
+            </div>
+            <span class="s-chev">&rsaquo;</span>
+          </button>
+
+          <button class="settings-row" onclick="toggleSettingsPanel('panel-github')">
+            <div class="s-row-left">
+              <span class="s-icon">☁</span>
+              <div>
+                <strong>GitHub Connection</strong>
+                <span id="ghConnSummary" class="hint">Cloud Connections (Hidden)</span>
+              </div>
+            </div>
+            <span class="s-chev">&rsaquo;</span>
+          </button>
+        </div>
+
+        <!-- Drawer: File Attachment -->
+        <div id="panel-files" class="card settings-drawer hidden" style="margin-top: 12px;">
+          <div class="card-head">
+            <h2>File Attachment</h2>
+            <button class="btn-chip nowrap" onclick="toggleSettingsPanel('panel-files')">Close</button>
+          </div>
+          <p class="hint">Attach reference videos, thumbnails, or audio clips from your device.</p>
+          <input id="fileAttachInput" type="file" multiple accept="video/*,image/*,audio/*" onchange="handleFileAttach(this)" />
+          <div id="attachedFilesList" class="runs-list"></div>
+        </div>
+
+        <!-- Drawer: Calendar -->
+        <div id="panel-calendar" class="card settings-drawer hidden" style="margin-top: 12px;">
+          <div class="card-head">
+            <h2>Automation Calendar</h2>
+            <button class="btn-chip nowrap" onclick="toggleSettingsPanel('panel-calendar')">Close</button>
+          </div>
+          <div id="calendarList" class="runs-list"></div>
+        </div>
+
+        <!-- Drawer: GitHub Connection (Collapsed by default so Repo/Token stay hidden) -->
+        <div id="panel-github" class="card settings-drawer hidden" style="margin-top: 12px;">
+          <div class="card-head">
+            <h2>Cloud Connections</h2>
+            <button class="btn-chip nowrap" onclick="toggleSettingsPanel('panel-github')">Hide</button>
+          </div>
+          <p class="hint">Credentials are stored privately on this device.</p>
           <label>GitHub Owner / Repo
             <input id="ghRepo" type="text" placeholder="nikhilrana2715/Video-Automate" />
           </label>
-          <label>GitHub Personal Access Token (repo + workflow scope)
+          <label>GitHub Personal Access Token (repo + workflow)
             <div class="input-row">
               <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx" />
               <button type="button" class="btn-chip nowrap" onclick="toggleToken()">Show</button>
             </div>
           </label>
-          <button class="btn btn-primary" onclick="saveConfig()">Save Connection</button>
+          <button class="btn btn-primary" onclick="saveConfig()">Save Cloud Connection</button>
           <div id="saveStatus" class="status-msg"></div>
         </div>
       </section>
@@ -246,6 +330,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
