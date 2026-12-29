@@ -18,13 +18,20 @@ YOUTUBE_SCOPES = [
 ]
 
 
-def _get_youtube_service(settings: Settings):
+def _sanitize_handle(handle: str) -> str:
+    return "".join(ch if ch.isalnum() else "_" for ch in handle.lower().lstrip("@")).strip("_") or "default"
+
+
+def _get_youtube_service(settings: Settings, target_handle: str = ""):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
     from googleapiclient.discovery import build
 
-    token_path = settings.root_dir / settings.youtube_token_file
+    safe = _sanitize_handle(target_handle) if target_handle else ""
+    per_channel_token = settings.credentials_dir / f"youtube_token_{safe}.json" if safe else None
+    default_token = settings.root_dir / settings.youtube_token_file
+    token_path = per_channel_token if (per_channel_token and per_channel_token.exists()) else default_token
     secrets_path = settings.root_dir / settings.youtube_client_secrets_file
 
     creds = None
@@ -39,6 +46,8 @@ def _get_youtube_service(settings: Settings):
                 raise FileNotFoundError(f"YouTube client secrets not found at {secrets_path}")
             flow = InstalledAppFlow.from_client_secrets_file(str(secrets_path), YOUTUBE_SCOPES)
             creds = flow.run_local_server(port=0)
+            if per_channel_token:
+                token_path = per_channel_token
         token_path.parent.mkdir(parents=True, exist_ok=True)
         token_path.write_text(creds.to_json(), encoding="utf-8")
 
@@ -73,19 +82,19 @@ def publish_youtube(plan: VideoPlan, assets: BuiltAssets, settings: Settings) ->
 
     from googleapiclient.http import MediaFileUpload
 
-    youtube = _get_youtube_service(settings)
-    # Verify authorized OAuth channel matches configured target (e.g. @ran_n_vlogs or @ateetnama-yt)
     target_handle = _load_platform_target(settings.root_dir, "youtube", settings.youtube_channel_handle).lower()
+    youtube = _get_youtube_service(settings, target_handle=target_handle)
     ch_res = youtube.channels().list(part="snippet", mine=True).execute()
     channels = ch_res.get("items", [])
     if channels:
         actual_id = channels[0]["id"]
         actual_title = channels[0]["snippet"].get("title", "")
         actual_handle = (channels[0]["snippet"].get("customUrl") or "").lower()
+        logger.info("YouTube OAuth authorized channel: '%s' (%s / %s), target: %s", actual_title, actual_handle, actual_id, target_handle)
         if target_handle.startswith("@") and actual_handle and actual_handle != target_handle:
             raise RuntimeError(
-                f"Target is {target_handle}, but YOUTUBE_TOKEN_JSON is authorized for '{actual_title}' ({actual_handle} / {actual_id}). "
-                f"Re-authorize OAuth selecting {target_handle} and update YOUTUBE_TOKEN_JSON in GitHub Secrets."
+                f"Target is {target_handle}, but active OAuth token belongs to '{actual_title}' ({actual_handle}). "
+                f"Authorize {target_handle} via `python -m src.publishers --auth {target_handle}` and save its token."
             )
     is_short = plan.target_format == "youtube_short"
     title = plan.title if not is_short or "#Shorts" in plan.title else f"{plan.title[:88]} #Shorts"
@@ -222,3 +231,16 @@ def publish_kick_rtmp(plan: VideoPlan, assets: BuiltAssets, settings: Settings) 
     subprocess.run(cmd, check=True)
     logger.info("Finished Kick RTMP stream for '%s'", plan.title)
     return "kick-streamed-vod"
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Authorize any YouTube channel token")
+    parser.add_argument("--auth", type=str, help="Target YouTube @handle to authorize (e.g. @ateetnama-yt)")
+    args = parser.parse_args()
+    if args.auth:
+        s = get_settings()
+        yt = _get_youtube_service(s, target_handle=args.auth)
+        info = yt.channels().list(part="snippet", mine=True).execute()["items"][0]
+        print("Authorized:", info["snippet"]["title"], info["snippet"].get("customUrl", ""), info["id"])

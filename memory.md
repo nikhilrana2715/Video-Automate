@@ -56,6 +56,7 @@ All 7 reference videos (`478x850` vertical Reels/Shorts) were inspected and thei
 ---
 
 ## 5. Task Log
+- **2026-12-29 (Multi-Channel YouTube Token Support):** Added per-channel OAuth token resolution (`youtube_token_<handle>.json`) and `--auth @handle` CLI in `backend/src/publishers.py` so any pasted YouTube channel can be authorized and switched dynamically.
 - **2026-12-29 (Dynamic YouTube Channel Guard):** Updated `backend/src/publishers.py` to compare the authorized OAuth `customUrl` against `config/platform_targets.json` dynamically (instead of hardcoding `UCY2TfnwJJLNNo-UjWVogrbA`), and clarified in UI that switching to a new channel URL also requires authorizing its OAuth/API token.
 - **2026-12-29 (Reload Persistence + Instant Inline SVG Icons + Clean Header):** Fixed verified channel persistence across reloads (`cache: "no-store"` + `localStorage` merge + auto-`sha` fetch in `verifyAndSaveMediaTarget`), switched all 10 platform icons to instant inline SVGs (zero network lag), removed `Install AutoVideo App on Phone` banner, and polished card/hover UI (`v24`).
 - **2026-12-29 (Dynamic Target Platform Dropdown):** Synced `File Attachment -> Target Platform` dropdown (`renderTargetPlatformDropdown`) 1:1 with verified active channels so adding/removing channels in `Media` automatically updates the `Target Platform` list (`v23`).
