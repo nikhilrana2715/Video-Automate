@@ -499,9 +499,47 @@ function openMediaTarget(platform) {
     ? `Active ID: ${current.identifier} • Daily at ${current.schedule_time || "07:30"} IST`
     : "Paste URL or ID, choose time, and click Verify & Save";
   document.getElementById("mediaVerifiedBadge").textContent = current.verified ? "Verified" : "Unverified";
+  const ytBox = document.getElementById("ytOAuthBox");
+  if (ytBox) ytBox.classList.toggle("hidden", platform !== "youtube");
   _syncPlatformAutoButton(current.automation_enabled !== false);
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
   document.getElementById("tab-media-detail").classList.add("active");
+}
+
+function openYouTubeOAuth() {
+  const clientId = "1045672893610-167lnp8gl9e3c763uap6pm6po9j878da.apps.googleusercontent.com";
+  const scope = encodeURIComponent("https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl");
+  const url = `https://accounts.google.com/o/oauth2/auth?response_type=code&client_id=${clientId}&redirect_uri=http%3A%2F%2Flocalhost&scope=${scope}&access_type=offline&prompt=consent`;
+  window.open(url, "_blank");
+}
+
+async function submitYouTubeOAuthCode() {
+  const { repo, token } = getConfig();
+  const codeOrUrl = document.getElementById("ytAuthCodeInput")?.value.trim();
+  const raw = document.getElementById("mediaUrlInput")?.value.trim() || "@ran_n_vlogs";
+  const handle = extractIdentifier("youtube", raw);
+  const status = document.getElementById("mediaStatus");
+  if (!codeOrUrl) {
+    status.textContent = "Please paste the redirected http://localhost/?code=... URL first.";
+    return;
+  }
+  if (!token) {
+    status.textContent = "Add your GitHub Token in Settings -> GitHub Connection first.";
+    return;
+  }
+  status.textContent = `Connecting ${handle} via GitHub Actions...`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/connect_youtube.yml/dispatches`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main", inputs: { handle, code_or_url: codeOrUrl } }),
+    });
+    if (!res.ok) throw new Error(`${res.status}`);
+    document.getElementById("ytAuthCodeInput").value = "";
+    status.textContent = `Authorization sent for ${handle}! Check Runs tab to confirm completion.`;
+  } catch (err) {
+    status.textContent = `Connect failed: ${err.message}`;
+  }
 }
 
 function _syncPlatformAutoButton(enabled) {

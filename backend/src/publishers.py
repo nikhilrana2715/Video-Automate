@@ -233,14 +233,46 @@ def publish_kick_rtmp(plan: VideoPlan, assets: BuiltAssets, settings: Settings) 
     return "kick-streamed-vod"
 
 
+def exchange_youtube_code(code_or_url: str, target_handle: str, settings: Settings) -> str:
+    """Exchange a pasted Google OAuth code or localhost redirect URL for a refreshable YouTube token."""
+    from urllib.parse import parse_qs, urlparse
+    from google_auth_oauthlib.flow import InstalledAppFlow
+
+    code = code_or_url.strip()
+    if code.startswith("http"):
+        qs = parse_qs(urlparse(code).query)
+        code = (qs.get("code") or [""])[0]
+    if not code:
+        raise ValueError("No authorization code found in pasted input.")
+
+    secrets_path = settings.root_dir / settings.youtube_client_secrets_file
+    flow = InstalledAppFlow.from_client_secrets_file(str(secrets_path), YOUTUBE_SCOPES, redirect_uri="http://localhost")
+    flow.fetch_token(code=code)
+    creds = flow.credentials
+
+    safe = _sanitize_handle(target_handle)
+    token_path = settings.credentials_dir / f"youtube_token_{safe}.json"
+    token_path.parent.mkdir(parents=True, exist_ok=True)
+    token_path.write_text(creds.to_json(), encoding="utf-8")
+
+    # Also update default token_file so cloud runs pick it up immediately
+    default_path = settings.root_dir / settings.youtube_token_file
+    default_path.write_text(creds.to_json(), encoding="utf-8")
+    return str(token_path)
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Authorize any YouTube channel token")
     parser.add_argument("--auth", type=str, help="Target YouTube @handle to authorize (e.g. @ateetnama-yt)")
+    parser.add_argument("--exchange-code", type=str, help="Google OAuth code or http://localhost/?code=... URL")
     args = parser.parse_args()
-    if args.auth:
-        s = get_settings()
+    s = get_settings()
+    if args.exchange_code:
+        saved = exchange_youtube_code(args.exchange_code, args.auth or "default", s)
+        print("Saved token:", saved)
+    elif args.auth:
         yt = _get_youtube_service(s, target_handle=args.auth)
         info = yt.channels().list(part="snippet", mine=True).execute()["items"][0]
         print("Authorized:", info["snippet"]["title"], info["snippet"].get("customUrl", ""), info["id"])
