@@ -662,7 +662,7 @@ async function verifyAndSaveMediaTarget() {
     const updated = await res.json();
     targetsSha = updated.content.sha;
     document.getElementById("mediaVerifiedBadge").textContent = "Verified";
-    status.textContent = `Verified & Saved permanently! ${parsed} is now active in Channels (${schedTime} IST).`;
+    status.textContent = `Target saved (${parsed} @ ${schedTime} IST). Note: Live uploads require that account's OAuth/API key in GitHub Secrets.`;
   } catch (err) {
     status.textContent = `Cloud save failed (${err.message}) — kept locally.`;
   }

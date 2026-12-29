@@ -74,20 +74,18 @@ def publish_youtube(plan: VideoPlan, assets: BuiltAssets, settings: Settings) ->
     from googleapiclient.http import MediaFileUpload
 
     youtube = _get_youtube_service(settings)
-    # Verify we are uploading to the exact target channel (@ran_n_vlogs / UCY2TfnwJJLNNo-UjWVogrbA)
+    # Verify authorized OAuth channel matches configured target (e.g. @ran_n_vlogs or @ateetnama-yt)
+    target_handle = _load_platform_target(settings.root_dir, "youtube", settings.youtube_channel_handle).lower()
     ch_res = youtube.channels().list(part="snippet", mine=True).execute()
     channels = ch_res.get("items", [])
-    expected_channel_id = "UCY2TfnwJJLNNo-UjWVogrbA"
     if channels:
         actual_id = channels[0]["id"]
         actual_title = channels[0]["snippet"].get("title", "")
-        if actual_id != expected_channel_id:
-            token_path = settings.root_dir / settings.youtube_token_file
-            if token_path.exists():
-                token_path.unlink()
+        actual_handle = (channels[0]["snippet"].get("customUrl") or "").lower()
+        if target_handle.startswith("@") and actual_handle and actual_handle != target_handle:
             raise RuntimeError(
-                f"Wrong YouTube channel authorized: '{actual_title}' ({actual_id}). "
-                f"Expected @ran_n_vlogs ({expected_channel_id}). Re-run and select @ran_n_vlogs!"
+                f"Target is {target_handle}, but YOUTUBE_TOKEN_JSON is authorized for '{actual_title}' ({actual_handle} / {actual_id}). "
+                f"Re-authorize OAuth selecting {target_handle} and update YOUTUBE_TOKEN_JSON in GitHub Secrets."
             )
     is_short = plan.target_format == "youtube_short"
     title = plan.title if not is_short or "#Shorts" in plan.title else f"{plan.title[:88]} #Shorts"
