@@ -112,9 +112,17 @@ export default function LoginScreen({ onLoginWithToken, proxyUrl, provisioningSt
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client_id: cid, scope: 'repo workflow' }),
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(`Proxy returned HTTP ${res.status}: ${text.slice(0, 120)}`);
+      }
       if (!res.ok || data.error || !data.device_code) {
-        throw new Error(data.error_description || data.error || 'Could not start GitHub Device Flow');
+        throw new Error(
+          data.error_description || data.error || `GitHub Device Flow failed (HTTP ${res.status})`
+        );
       }
 
       const initialIntervalMs = Math.max(((data.interval || 5) + 1.5) * 1000, 6500);

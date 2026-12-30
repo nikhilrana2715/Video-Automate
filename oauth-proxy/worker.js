@@ -59,26 +59,36 @@ export default {
     if (url.pathname === '/github/device/code') {
       const res = await fetch('https://github.com/login/device/code', {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'AutoVideo-Studio-OAuth-Proxy',
+        },
         body: JSON.stringify({
-          client_id: body.client_id || env.GITHUB_CLIENT_ID,
+          client_id: body.client_id || env.GITHUB_CLIENT_ID || 'Ov23liGTkpSKFj0l5zxA',
           scope: body.scope || 'repo workflow',
         }),
       });
-      return new Response(JSON.stringify(await res.json()), { status: res.status, headers });
+      const text = await res.text();
+      return new Response(text, { status: res.status, headers });
     }
 
     if (url.pathname === '/github/device/token') {
-      const res = await fetch('https://github.com/login/oauth/access_token', {
+      const res = await fetch('https://github.com/login/device/code'.replace('/device/code', '/oauth/access_token'), {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'AutoVideo-Studio-OAuth-Proxy',
+        },
         body: JSON.stringify({
-          client_id: body.client_id || env.GITHUB_CLIENT_ID,
+          client_id: body.client_id || env.GITHUB_CLIENT_ID || 'Ov23liGTkpSKFj0l5zxA',
           device_code: body.device_code,
           grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
         }),
       });
-      return new Response(JSON.stringify(await res.json()), { status: res.status, headers });
+      const text = await res.text();
+      return new Response(text, { status: res.status, headers });
     }
 
     // 2. Google / YouTube OAuth

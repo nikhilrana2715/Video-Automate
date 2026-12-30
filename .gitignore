@@ -2,6 +2,8 @@
 frontend/.env
 frontend/node_modules/
 frontend/dist/
+frontend/.vite/
+oauth-proxy/.wrangler/
 frontend_legacy/
 .venv/
 credentials/
