@@ -54,9 +54,17 @@ function computeNextIstCountdown(scheduleTime = '07:30') {
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('avs_theme') || 'dark');
   const [token, setToken] = useState(() => localStorage.getItem('avs_gh_token') || '');
-  const [proxyUrl, setProxyUrl] = useState(
-    () => localStorage.getItem('avs_proxy_url') || APP_CONFIG.defaultOAuthProxyUrl
-  );
+  const [proxyUrl, setProxyUrl] = useState(() => {
+    const saved = localStorage.getItem('avs_proxy_url');
+    const isRemote =
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1';
+    if (!saved || (isRemote && saved.includes('localhost'))) {
+      return APP_CONFIG.defaultOAuthProxyUrl;
+    }
+    return saved;
+  });
   const [user, setUser] = useState(null);
   const [repoInfo, setRepoInfo] = useState(null);
   const [targets, setTargets] = useState({});

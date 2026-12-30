@@ -1,0 +1,52 @@
+{
+  "hash": "0ebb3079",
+  "configHash": "d521796d",
+  "lockfileHash": "f447fed2",
+  "browserHash": "d2a84f6d",
+  "optimized": {
+    "@noble/hashes/blake2b": {
+      "src": "../../node_modules/@noble/hashes/esm/blake2b.js",
+      "file": "@noble_hashes_blake2b.js",
+      "fileHash": "79bbad66",
+      "needsInterop": false
+    },
+    "framer-motion": {
+      "src": "../../node_modules/framer-motion/dist/es/index.mjs",
+      "file": "framer-motion.js",
+      "fileHash": "b0aab975",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../node_modules/lucide-react/dist/esm/lucide-react.js",
+      "file": "lucide-react.js",
+      "fileHash": "efcef623",
+      "needsInterop": false
+    },
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "0d669c46",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "a96b0baa",
+      "needsInterop": true
+    },
+    "tweetnacl": {
+      "src": "../../node_modules/tweetnacl/nacl-fast.js",
+      "file": "tweetnacl.js",
+      "fileHash": "abd43310",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "chunk-CZ5GVUNI": {
+      "file": "chunk-CZ5GVUNI.js"
+    },
+    "chunk-PR4QN5HX": {
+      "file": "chunk-PR4QN5HX.js"
+    }
+  }
+}

@@ -10,7 +10,8 @@ export const APP_CONFIG = {
   metaAppId: import.meta.env.VITE_META_APP_ID || '',
   threadsAppId: import.meta.env.VITE_THREADS_APP_ID || '',
   xClientId: import.meta.env.VITE_X_CLIENT_ID || '',
-  defaultOAuthProxyUrl: import.meta.env.VITE_OAUTH_PROXY_URL || 'http://localhost:8787',
+  defaultOAuthProxyUrl:
+    import.meta.env.VITE_OAUTH_PROXY_URL || 'https://autovideo-oauth-proxy.mrs-stock.workers.dev',
 };
 
 export const PLATFORMS = [
