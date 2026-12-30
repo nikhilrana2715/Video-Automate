@@ -35,6 +35,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_GITHUB_CLIENT_ID: Ov23liGTkpSKFj0l5zxA
+          VITE_GOOGLE_CLIENT_ID: 1045672893610-hvcls8daub4j2e7hvjarjapafjtb2dbr.apps.googleusercontent.com
           VITE_OAUTH_PROXY_URL: https://autovideo-oauth-proxy.mrs-stock.workers.dev
         run: |
           npm ci

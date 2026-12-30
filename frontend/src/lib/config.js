@@ -5,7 +5,7 @@ export const APP_CONFIG = {
   defaultUserRepo: 'autovideo-studio-automation',
   googleClientId:
     import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-    '1045672893610-167lnp8gl9e3c763uap6pm6po9j878da.apps.googleusercontent.com',
+    '1045672893610-hvcls8daub4j2e7hvjarjapafjtb2dbr.apps.googleusercontent.com',
   githubClientId: import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23liGTkpSKFj0l5zxA',
   metaAppId: import.meta.env.VITE_META_APP_ID || '',
   threadsAppId: import.meta.env.VITE_THREADS_APP_ID || '',
