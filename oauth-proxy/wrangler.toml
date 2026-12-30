@@ -1,0 +1,10 @@
+name = "autovideo-oauth-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Zero database, zero KV, zero storage.
+# Set secrets via:
+#   wrangler secret put GITHUB_CLIENT_ID
+#   wrangler secret put GITHUB_CLIENT_SECRET
+#   wrangler secret put GOOGLE_CLIENT_ID
+#   wrangler secret put GOOGLE_CLIENT_SECRET

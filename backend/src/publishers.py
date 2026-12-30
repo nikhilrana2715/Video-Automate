@@ -261,6 +261,76 @@ def exchange_youtube_code(code_or_url: str, target_handle: str, settings: Settin
     return str(token_path)
 
 
+def publish_instagram_reel(video_url: str, caption: str, ig_account_id: str, access_token: str) -> dict:
+    """Phase 2: Official Instagram Graph API Reels publishing (requires public video_url)."""
+    import requests
+
+    create_res = requests.post(
+        f"https://graph.facebook.com/v21.0/{ig_account_id}/media",
+        data={
+            "media_type": "REELS",
+            "video_url": video_url,
+            "caption": caption,
+            "access_token": access_token,
+        },
+        timeout=60,
+    ).json()
+    creation_id = create_res.get("id")
+    if not creation_id:
+        raise RuntimeError(f"Instagram media container failed: {create_res}")
+
+    pub_res = requests.post(
+        f"https://graph.facebook.com/v21.0/{ig_account_id}/media_publish",
+        data={"creation_id": creation_id, "access_token": access_token},
+        timeout=60,
+    ).json()
+    return pub_res
+
+
+def publish_threads_video(video_url: str, text: str, threads_user_id: str, access_token: str) -> dict:
+    """Phase 3: Official Meta Threads API video publishing."""
+    import requests
+
+    create_res = requests.post(
+        f"https://graph.threads.net/v1.0/{threads_user_id}/threads",
+        data={
+            "media_type": "VIDEO",
+            "video_url": video_url,
+            "text": text,
+            "access_token": access_token,
+        },
+        timeout=60,
+    ).json()
+    creation_id = create_res.get("id")
+    if not creation_id:
+        raise RuntimeError(f"Threads media container failed: {create_res}")
+
+    pub_res = requests.post(
+        f"https://graph.threads.net/v1.0/{threads_user_id}/threads_publish",
+        data={"creation_id": creation_id, "access_token": access_token},
+        timeout=60,
+    ).json()
+    return pub_res
+
+
+def publish_x_post(text: str, access_token: str, media_id: str | None = None) -> dict:
+    """Phase 3: Official X API v2 post creation."""
+    import requests
+
+    payload: dict = {"text": text}
+    if media_id:
+        payload["media"] = {"media_ids": [media_id]}
+    res = requests.post(
+        "https://api.twitter.com/2/tweets",
+        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+        json=payload,
+        timeout=30,
+    )
+    if not res.ok:
+        raise RuntimeError(f"X API v2 post failed ({res.status_code}): {res.text}")
+    return res.json()
+
+
 if __name__ == "__main__":
     import argparse
 

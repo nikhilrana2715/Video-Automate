@@ -78,8 +78,13 @@ jobs:
           TTS_VOICE: ${{ secrets.TTS_VOICE || 'hi-IN-MadhurNeural' }}
           YOUTUBE_CHANNEL_HANDLE: "@ran_n_vlogs"
           YOUTUBE_PRIVACY_STATUS: "public"
-          FACEBOOK_PAGE_ID: "61584250497585"
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID || '61584250497585' }}
           FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          X_OAUTH_TOKEN_JSON: ${{ secrets.X_OAUTH_TOKEN_JSON }}
           KICK_RTMP_URL: "rtmps://fa723fc1b171.global-contribute.live-video.net/app/"
           KICK_STREAM_KEY: ${{ secrets.KICK_STREAM_KEY }}
           FACEBOOK_DAILY_SHORTS: "3"

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — AutoVideo Studio</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0e0c0a;
+        color: #f5efe6;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+        text-align: center;
+      }
+      .card {
+        max-width: 360px;
+        background: #181411;
+        border: 1px solid #2e261f;
+        border-radius: 20px;
+        padding: 28px;
+      }
+      h1 { font-size: 20px; margin: 0 0 8px; color: #f59e0b; }
+      p { font-size: 14px; color: #b8aba0; line-height: 1.5; margin: 0 0 20px; }
+      button {
+        background: #d97706;
+        color: #0e0c0a;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>You're Offline</h1>
+      <p>Your cloud automation on GitHub Actions is still running on schedule. Reconnect to manage channels or preview videos.</p>
+      <button onclick="window.location.reload()">Retry Connection</button>
+    </div>
+  </body>
+</html>
