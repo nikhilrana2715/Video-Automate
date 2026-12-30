@@ -20,11 +20,16 @@ export function buildGoogleOAuthUrl(redirectUri, statePayload) {
 }
 
 export async function exchangeGoogleCode(proxyUrl, code, redirectUri) {
-  const res = await fetch(`${proxyUrl.replace(/\/$/, '')}/google/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code, redirect_uri: redirectUri }),
-  });
+  let res;
+  try {
+    res = await fetch(`${proxyUrl.replace(/\/$/, '')}/google/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, redirect_uri: redirectUri }),
+    });
+  } catch (err) {
+    throw new Error(`OAuth proxy unreachable (${proxyUrl}): ${err.message}`);
+  }
   const data = await res.json();
   if (!res.ok || data.error) {
     throw new Error(data.error_description || data.error || 'Google OAuth token exchange failed');

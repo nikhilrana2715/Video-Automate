@@ -60,7 +60,7 @@ export default function App() {
       typeof window !== 'undefined' &&
       window.location.hostname !== 'localhost' &&
       window.location.hostname !== '127.0.0.1';
-    if (!saved || (isRemote && saved.includes('localhost'))) {
+    if (!saved || (isRemote && (saved.includes('localhost') || saved.includes('127.0.0.1')))) {
       return APP_CONFIG.defaultOAuthProxyUrl;
     }
     return saved;
@@ -106,12 +106,12 @@ export default function App() {
 
   const loadWorkspaceData = useCallback(async (ghToken, owner, repo) => {
     const [t, p, h, q, r, s] = await Promise.all([
-      readRepoJson(ghToken, owner, repo, 'config/platform_targets.json', {}),
-      readRepoJson(ghToken, owner, repo, 'config/platform_prompts.json', {}),
-      readRepoJson(ghToken, owner, repo, 'data/recent_videos.json', []),
-      readRepoJson(ghToken, owner, repo, 'data/scheduled_queue.json', []),
-      listWorkflowRuns(ghToken, owner, repo),
-      listRepoSecrets(ghToken, owner, repo),
+      readRepoJson(ghToken, owner, repo, 'config/platform_targets.json', {}).catch(() => ({})),
+      readRepoJson(ghToken, owner, repo, 'config/platform_prompts.json', {}).catch(() => ({})),
+      readRepoJson(ghToken, owner, repo, 'data/recent_videos.json', []).catch(() => []),
+      readRepoJson(ghToken, owner, repo, 'data/scheduled_queue.json', []).catch(() => []),
+      listWorkflowRuns(ghToken, owner, repo).catch(() => []),
+      listRepoSecrets(ghToken, owner, repo).catch(() => []),
     ]);
     setTargets(t || {});
     setPrompts(p || {});
