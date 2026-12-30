@@ -4,7 +4,9 @@
     "identifier": "@ateetnama-yt",
     "verified": true,
     "schedule_time": "07:30",
-    "daily_quota": 3
+    "daily_quota": 3,
+    "automation_enabled": false,
+    "approval_mode": "preview_approve"
   },
   "kick": {
     "url": "https://kick.com/ran-n-vlogs",
