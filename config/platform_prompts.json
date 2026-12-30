@@ -1,6 +1,6 @@
 {
   "youtube": {
-    "system_instruction": "Create viral Hinglish storytelling videos on trending tech, mysteries, and facts. Use energetic hook in first 3 seconds, 3D Pixar-style copyright-free visuals, and natural Hindi+English (Hinglish) voiceover. | Update: Kitna video upload hua hai abhi tak mai",
+    "system_instruction": "Create a 60s hinglish video in 3d pixar style for youtube on topic: High-energy motivational storytelling with mindset & life lessons.",
     "chat_history": [
       {
         "role": "user",
@@ -10,7 +10,12 @@
         "role": "system",
         "text": "Saved! Future videos for this platform will follow this instruction."
       }
-    ]
+    ],
+    "topic_preset": "motivational",
+    "custom_topic": "",
+    "language": "hinglish",
+    "length": "60s",
+    "style": "3d_pixar"
   },
   "kick": {
     "system_instruction": "Create engaging 5-minute Hinglish deep-dive storytelling videos on trending gaming, tech, and mystery topics with 3D stylized visuals and clear Hinglish narration.",
