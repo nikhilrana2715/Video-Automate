@@ -5,7 +5,7 @@
     "verified": true,
     "schedule_time": "07:30",
     "daily_quota": 3,
-    "automation_enabled": false,
+    "automation_enabled": true,
     "approval_mode": "preview_approve"
   },
   "kick": {
