@@ -40,7 +40,16 @@ def _get_youtube_service(settings: Settings, target_handle: str = ""):
 
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
+            if creds.client_secret:
+                creds.refresh(Request())
+            else:
+                proxy_url = "https://autovideo-oauth-proxy.mrs-stock.workers.dev/google/refresh"
+                r = requests.post(proxy_url, json={"refresh_token": creds.refresh_token}, timeout=30)
+                r.raise_for_status()
+                refreshed = r.json()
+                if "access_token" not in refreshed:
+                    raise RuntimeError(f"OAuth proxy refresh failed: {refreshed}")
+                creds.token = refreshed["access_token"]
         else:
             if not secrets_path.exists():
                 raise FileNotFoundError(f"YouTube client secrets not found at {secrets_path}")

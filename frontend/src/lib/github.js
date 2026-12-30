@@ -92,6 +92,34 @@ export async function writeRepoJson(token, owner, repo, path, obj, message) {
   return writeRepoFile(token, owner, repo, path, `${JSON.stringify(obj, null, 2)}\n`, message);
 }
 
+export async function writeRepoBinaryFile(token, owner, repo, path, fileObj, message) {
+  const buf = await fileObj.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  const contentB64 = btoa(binary);
+  const existing = await getFileContent(token, owner, repo, path);
+  const body = {
+    message: message || `Upload ${path} from AutoVideo Studio`,
+    content: contentB64,
+  };
+  if (existing?.sha) body.sha = existing.sha;
+
+  const res = await fetch(`${GH_API}/repos/${owner}/${repo}/contents/${path}`, {
+    method: 'PUT',
+    headers: ghHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `Failed uploading ${path}`);
+  }
+  return res.json();
+}
+
 /**
  * Encrypt secret client-side using repo's GitHub Actions public key (sealed box)
  * and store directly in GitHub Actions Encrypted Secrets. Zero DB, zero plaintext.
@@ -274,6 +302,7 @@ export async function ensureAutomationRepo(token, username, onProgress = () => {
       'backend/src/config.py',
       'backend/src/trends.py',
       'backend/src/metadata.py',
+      'backend/src/claude_renderer.py',
       'backend/src/video_builder.py',
       'backend/src/publishers.py',
       'backend/src/deleter.py',
@@ -298,6 +327,15 @@ export async function ensureAutomationRepo(token, username, onProgress = () => {
         );
       }
     }
+  }
+
+  const existingRecent = await getFileContent(token, username, targetRepo, 'data/recent_videos.json');
+  if (!existingRecent) {
+    await writeRepoJson(token, username, targetRepo, 'data/recent_videos.json', [], 'chore: init recent_videos.json');
+  }
+  const existingQueue = await getFileContent(token, username, targetRepo, 'data/scheduled_queue.json');
+  if (!existingQueue) {
+    await writeRepoJson(token, username, targetRepo, 'data/scheduled_queue.json', [], 'chore: init scheduled_queue.json');
   }
 
   onProgress('Cloud workspace ready!');

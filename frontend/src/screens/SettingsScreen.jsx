@@ -44,6 +44,7 @@ export default function SettingsScreen({
   targets,
   scheduledQueue,
   onSaveScheduledQueue,
+  onUploadBatchFile,
   secretsList,
   proxyUrl,
   theme,
@@ -102,13 +103,16 @@ export default function SettingsScreen({
     const mapped = files.map((f) => ({
       name: f.webkitRelativePath || f.name,
       sizeMb: (f.size / (1024 * 1024)).toFixed(2),
+      sizeBytes: f.size,
       type: f.name.toLowerCase().endsWith('.zip') ? 'zip' : 'video',
+      rawFile: f,
     }));
     setAttachedFiles(mapped);
   };
 
   /**
    * Exact daily batch distribution algorithm:
+   * - Uploads video files (<= 24MB each) to scheduled_media/ in user's private repo
    * - Distributes N files sequentially across days at K videos/day (no duplicates on the same day).
    * - Last day receives the remainder (e.g. 3 videos @ 2/day => Day 1: 2, Day 2: 1).
    */
@@ -129,7 +133,14 @@ export default function SettingsScreen({
         d.setUTCDate(d.getUTCDate() + dayOffset);
         const dateStr = d.toISOString().slice(0, 10);
 
-        chunk.forEach((file) => {
+        for (const file of chunk) {
+          let repoPath = '';
+          if (onUploadBatchFile && file.rawFile && file.type === 'video' && file.sizeBytes <= 24 * 1024 * 1024) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            repoPath = `scheduled_media/${dateStr}_${safeName}`;
+            await onUploadBatchFile(repoPath, file.rawFile);
+          }
+
           targetIds.forEach((pid) => {
             newEntries.push({
               id: `${dateStr}-${pid}-${file.name}`,
@@ -137,18 +148,19 @@ export default function SettingsScreen({
               platform: pid,
               format: videoFormat,
               filename: file.name,
+              repo_path: repoPath,
               title: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
               time_ist: targets?.[pid]?.schedule_time || '07:30',
               status: 'scheduled',
             });
           });
-        });
+        }
         dayOffset += 1;
       }
 
       const merged = [...queueItems, ...newEntries];
       await onSaveScheduledQueue(merged);
-      setMsg(`Scheduled ${attachedFiles.length} item(s) across ${dayOffset} day(s) starting ${startDate}!`);
+      setMsg(`Uploaded & scheduled ${attachedFiles.length} item(s) across ${dayOffset} day(s) starting ${startDate}!`);
       setAttachedFiles([]);
       setSelectedDate(startDate);
       setSubView('calendar');

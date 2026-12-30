@@ -12,6 +12,7 @@ import {
   ensureAutomationRepo,
   readRepoJson,
   writeRepoJson,
+  writeRepoBinaryFile,
   encryptAndSaveSecret,
   deleteRepoSecret,
   listRepoSecrets,
@@ -182,10 +183,12 @@ export default function App() {
             currentTargets.youtube = {
               ...(currentTargets.youtube || {}),
               url: state.channelUrl || `https://youtube.com/${ytChannel.customUrl || `channel/${ytChannel.channelId}`}`,
+              identifier: ytChannel.customUrl || ytChannel.channelId,
               channelId: ytChannel.channelId,
               channelTitle: ytChannel.channelTitle,
               customUrl: ytChannel.customUrl,
               connected: true,
+              verified: true,
             };
           } else if (state.provider === 'meta_facebook') {
             const tokenData = await exchangeMetaCode(proxyUrl, code, redirectUri);
@@ -530,6 +533,9 @@ export default function App() {
             targets={targets}
             scheduledQueue={scheduledQueue}
             onSaveScheduledQueue={handleSaveScheduledQueue}
+            onUploadBatchFile={(repoPath, fileObj) =>
+              writeRepoBinaryFile(token, repoInfo.owner, repoInfo.repo, repoPath, fileObj, `chore: upload scheduled media ${repoPath}`)
+            }
             secretsList={secretsList}
             proxyUrl={proxyUrl}
             theme={theme}

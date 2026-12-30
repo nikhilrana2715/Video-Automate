@@ -108,6 +108,24 @@ export default {
       return new Response(JSON.stringify(await res.json()), { status: res.status, headers });
     }
 
+    if (url.pathname === '/google/refresh') {
+      if (!body.refresh_token) {
+        return new Response(JSON.stringify({ error: 'Missing refresh_token' }), { status: 400, headers });
+      }
+      const params = new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID,
+        client_secret: env.GOOGLE_CLIENT_SECRET,
+        refresh_token: body.refresh_token,
+        grant_type: 'refresh_token',
+      });
+      const res = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+      });
+      return new Response(JSON.stringify(await res.json()), { status: res.status, headers });
+    }
+
     // 3. Meta (Facebook Page + Instagram Business) OAuth
     if (url.pathname === '/meta/token') {
       const params = new URLSearchParams({

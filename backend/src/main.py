@@ -122,6 +122,58 @@ def run_pipeline(
 
     logger.info("Starting pipeline (dry_run=%s, jobs=%d)", settings.dry_run, len(jobs))
 
+    # 1. Process any user-uploaded scheduled batch videos for today (IST)
+    from datetime import timedelta, timezone
+    from src.metadata import VideoPlan
+    from src.video_builder import BuiltAssets
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    today_ist = datetime.now(ist).strftime("%Y-%m-%d")
+    queue_path = settings.root_dir / "data" / "scheduled_queue.json"
+    if queue_path.exists():
+        try:
+            queue_items = json.loads(queue_path.read_text(encoding="utf-8"))
+        except Exception:
+            queue_items = []
+        queue_changed = False
+        for item in queue_items:
+            if item.get("status") != "scheduled" or item.get("date") != today_ist:
+                continue
+            plat = (item.get("platform") or "youtube").lower()
+            if platforms and plat not in platforms:
+                continue
+            if plat in disabled:
+                continue
+            repo_rel = item.get("repo_path", "")
+            media_file = settings.root_dir / repo_rel if repo_rel else None
+            if not media_file or not media_file.exists():
+                continue
+            fmt = "youtube_short" if (plat == "youtube" and item.get("format") == "short") else ("youtube_long" if plat == "youtube" else "facebook_short")
+            plan = VideoPlan(
+                title=item.get("title") or media_file.stem,
+                description=f"{item.get('title') or media_file.stem}\n\n#Shorts #AutoVideo" if item.get("format") == "short" else (item.get("title") or media_file.stem),
+                tags=["autovideo", item.get("format", "short")],
+                hook="",
+                scenes=[],
+                cta="",
+            )
+            assets = BuiltAssets(video_path=media_file, thumbnail_path=media_file, audio_path=media_file)
+            try:
+                res_id = ""
+                if plat == "youtube":
+                    res_id = publish_youtube(plan, assets, settings)
+                elif plat == "facebook" and settings.facebook_page_access_token:
+                    res_id = publish_facebook_reel(plan, assets, settings)
+                if res_id:
+                    _record_recent_video(settings.root_dir, plat, fmt, plan.title, "Scheduled Batch", res_id, settings.dry_run)
+                    if not settings.dry_run:
+                        item["status"] = "uploaded"
+                        queue_changed = True
+            except Exception as exc:
+                logger.exception("Scheduled queue item %s failed: %s", item.get("id"), exc)
+        if queue_changed:
+            queue_path.write_text(json.dumps(queue_items, indent=2), encoding="utf-8")
+
     for idx, (platform, fmt) in enumerate(jobs, start=1):
         topic = fetch_topic_for_platform(platform, history_file=history_file, used_in_run=used_in_run)
         job_dir = run_dir / f"{idx:02d}_{platform}_{fmt}"
@@ -177,7 +229,9 @@ def _platforms_due_now(root_dir: Path) -> set[str]:
     due: set[str] = set()
     now_mins = now_ist.hour * 60 + now_ist.minute
     for plat, info in data.items():
-        if not info.get("verified") or not info.get("identifier"):
+        is_authed = bool(info.get("connected") or info.get("verified"))
+        has_id = bool(info.get("channelId") or info.get("username") or info.get("identifier"))
+        if not is_authed or not has_id:
             continue
         if info.get("automation_enabled") is False:
             continue
