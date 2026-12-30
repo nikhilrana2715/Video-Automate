@@ -1,6 +1,6 @@
 {
   "youtube": {
-    "system_instruction": "Create a 60s hinglish video in 3d pixar style for youtube on topic: High-energy motivational storytelling with mindset & life lessons.",
+    "system_instruction": "Create a 60s hinglish video in 3d pixar style for youtube on topic: Funny relatable comedy storytelling with unexpected punchlines.",
     "chat_history": [
       {
         "role": "user",
@@ -11,7 +11,7 @@
         "text": "Saved! Future videos for this platform will follow this instruction."
       }
     ],
-    "topic_preset": "motivational",
+    "topic_preset": "funny",
     "custom_topic": "",
     "language": "hinglish",
     "length": "60s",
