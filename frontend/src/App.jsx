@@ -260,7 +260,15 @@ export default function App() {
           await loginAndProvision(token);
         }
       } catch (err) {
-        setGlobalError(err.message || 'Initialization failed');
+        const msg = err.message || 'Initialization failed';
+        if (msg.includes('Invalid GitHub token') || msg.includes('session expired')) {
+          localStorage.removeItem('avs_gh_token');
+          setToken('');
+          setUser(null);
+          setRepoInfo(null);
+        } else {
+          setGlobalError(msg);
+        }
         setProvisioningStatus('');
       } finally {
         setBooting(false);
@@ -549,6 +557,7 @@ export default function App() {
               const s = await listRepoSecrets(token, repoInfo.owner, repoInfo.repo);
               setSecretsList(s);
             }}
+            onOpenChannels={() => setActiveTab('channels')}
             installPrompt={installPrompt}
             onInstallPwa={async () => {
               if (!installPrompt) return;

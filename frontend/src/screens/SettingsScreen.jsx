@@ -1,12 +1,7 @@
 import { useState, useMemo } from 'react';
 import {
-  ShieldCheck,
-  KeyRound,
   Download,
   LogOut,
-  CheckCircle2,
-  Loader2,
-  Server,
   Moon,
   Sun,
   Github,
@@ -20,7 +15,8 @@ import {
 } from 'lucide-react';
 import SpotlightCard from '../components/reactbits/SpotlightCard';
 import AnimatedContent from '../components/reactbits/AnimatedContent';
-import { PLATFORMS, APP_CONFIG } from '../lib/config';
+import GitHubConnection from './GitHubConnection';
+import { PLATFORMS } from '../lib/config';
 
 const MONTHS_DEC26_DEC27 = [
   { year: 2026, month: 11, label: 'December 2026' },
@@ -51,6 +47,7 @@ export default function SettingsScreen({
   onSetTheme,
   onSaveProxyUrl,
   onSaveGeminiKey,
+  onOpenChannels,
   installPrompt,
   onInstallPwa,
   onLogout,
@@ -75,21 +72,6 @@ export default function SettingsScreen({
   // Calendar state
   const [monthIdx, setMonthIdx] = useState(0);
   const [selectedDate, setSelectedDate] = useState('2026-12-30');
-
-  // GitHub Connection (hidden) state
-  const [geminiKey, setGeminiKey] = useState('');
-  const [proxyInput, setProxyInput] = useState(proxyUrl);
-  const [metaAppId, setMetaAppId] = useState(
-    () => localStorage.getItem('avs_meta_app_id') || APP_CONFIG.metaAppId
-  );
-  const [threadsAppId, setThreadsAppId] = useState(
-    () => localStorage.getItem('avs_threads_app_id') || APP_CONFIG.threadsAppId
-  );
-  const [xClientId, setXClientId] = useState(
-    () => localStorage.getItem('avs_x_client_id') || APP_CONFIG.xClientId
-  );
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState('');
 
   const availablePlatforms = useMemo(() => {
     const connected = PLATFORMS.filter((p) => p.supported && targets?.[p.id]?.connected);
@@ -119,7 +101,6 @@ export default function SettingsScreen({
   const handleScheduleBatch = async () => {
     if (attachedFiles.length === 0) return;
     setScheduling(true);
-    setMsg('');
     try {
       const perDay = Math.max(1, Number(videosPerDay) || 1);
       const baseDate = new Date(`${startDate}T00:00:00Z`);
@@ -160,39 +141,14 @@ export default function SettingsScreen({
 
       const merged = [...queueItems, ...newEntries];
       await onSaveScheduledQueue(merged);
-      setMsg(`Uploaded & scheduled ${attachedFiles.length} item(s) across ${dayOffset} day(s) starting ${startDate}!`);
       setAttachedFiles([]);
       setSelectedDate(startDate);
       setSubView('calendar');
-    } catch (err) {
-      setMsg(`Error: ${err.message}`);
+    } catch {
+      // Keep user on batch view if upload/schedule fails
     } finally {
       setScheduling(false);
     }
-  };
-
-  const handleSaveGemini = async (e) => {
-    e.preventDefault();
-    if (!geminiKey.trim()) return;
-    setSaving(true);
-    setMsg('');
-    try {
-      await onSaveGeminiKey(geminiKey.trim());
-      setGeminiKey('');
-      setMsg('GEMINI_API_KEY encrypted and stored in your private GitHub Secrets!');
-    } catch (err) {
-      setMsg(`Error: ${err.message}`);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSaveOAuthIds = () => {
-    localStorage.setItem('avs_meta_app_id', metaAppId.trim());
-    localStorage.setItem('avs_threads_app_id', threadsAppId.trim());
-    localStorage.setItem('avs_x_client_id', xClientId.trim());
-    onSaveProxyUrl(proxyInput.trim());
-    setMsg('OAuth App IDs and Stateless Proxy URL saved!');
   };
 
   // Sub-view: Profile Edit
@@ -227,7 +183,6 @@ export default function SettingsScreen({
           <button
             onClick={() => {
               localStorage.setItem('avs_profile_name', displayName.trim());
-              setMsg('Profile updated!');
               setSubView('main');
             }}
             style={{ backgroundColor: 'var(--accent)', color: '#ffffff' }}
@@ -524,135 +479,21 @@ export default function SettingsScreen({
     );
   }
 
-  // Sub-view: GitHub Connection & Cloud Secrets (Hidden by default)
+  // Sub-view: GitHub Connection Setup Checklist
   if (subView === 'github') {
-    const hasGemini = secretsList.includes('GEMINI_API_KEY');
-    const hasYouTube = secretsList.includes('YOUTUBE_TOKEN_JSON');
     return (
-      <AnimatedContent delay={0.03} className="space-y-4">
-        <button
-          onClick={() => setSubView('main')}
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-card)', color: 'var(--text-main)' }}
-          className="inline-flex items-center gap-1.5 border text-xs font-medium px-3 py-2 rounded-xl cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Settings</span>
-        </button>
-
-        <SpotlightCard className="p-5 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>Encrypted Cloud Secrets ({repoInfo?.owner}/{repoInfo?.repo})</span>
-          </div>
-
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span
-              style={
-                hasGemini
-                  ? { backgroundColor: 'var(--pill-active-bg)', color: 'var(--pill-active-text)' }
-                  : { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }
-              }
-              className="px-2.5 py-1 rounded-full font-medium"
-            >
-              GEMINI_API_KEY: {hasGemini ? 'Configured' : 'Missing'}
-            </span>
-            <span
-              style={
-                hasYouTube
-                  ? { backgroundColor: 'var(--pill-active-bg)', color: 'var(--pill-active-text)' }
-                  : { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }
-              }
-              className="px-2.5 py-1 rounded-full font-medium"
-            >
-              YOUTUBE_TOKEN_JSON: {hasYouTube ? 'Configured' : 'Missing'}
-            </span>
-          </div>
-
-          <form onSubmit={handleSaveGemini} className="space-y-2">
-            <label className="block text-xs" style={{ color: 'var(--text-muted)' }}>
-              Gemini API Key (Free Tier $0 — encrypted into GitHub Actions Secrets)
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="password"
-                value={geminiKey}
-                onChange={(e) => setGeminiKey(e.target.value)}
-                placeholder="AIzaSy..."
-                style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-main)' }}
-                className="flex-1 border rounded-xl px-3.5 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={saving || !geminiKey.trim()}
-                style={{ backgroundColor: 'var(--accent)', color: '#ffffff' }}
-                className="inline-flex items-center gap-1.5 font-semibold text-xs px-4 py-2 rounded-xl cursor-pointer disabled:opacity-50"
-              >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-                <span>Save</span>
-              </button>
-            </div>
-          </form>
-
-          <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--border-card)' }}>
-            <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>
-              <Server className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-              <span>Stateless OAuth Proxy &amp; Phase 2/3 App IDs (Zero Database)</span>
-            </div>
-            <input
-              type="url"
-              value={proxyInput}
-              onChange={(e) => setProxyInput(e.target.value)}
-              placeholder="OAuth Proxy URL"
-              style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-main)' }}
-              className="w-full border rounded-xl px-3 py-2 text-xs font-mono"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input
-                type="text"
-                value={metaAppId}
-                onChange={(e) => setMetaAppId(e.target.value)}
-                placeholder="Meta App ID (FB/IG)"
-                style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-main)' }}
-                className="border rounded-xl px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={threadsAppId}
-                onChange={(e) => setThreadsAppId(e.target.value)}
-                placeholder="Threads App ID"
-                style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-main)' }}
-                className="border rounded-xl px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={xClientId}
-                onChange={(e) => setXClientId(e.target.value)}
-                placeholder="X Client ID"
-                style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-main)' }}
-                className="border rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleSaveOAuthIds}
-              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)', color: 'var(--text-strong)' }}
-              className="border text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer"
-            >
-              Save Proxy &amp; App IDs
-            </button>
-          </div>
-
-          {msg && (
-            <div
-              style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--text-strong)' }}
-              className="flex items-center gap-2 text-xs border rounded-xl px-3 py-2"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
-              <span>{msg}</span>
-            </div>
-          )}
-        </SpotlightCard>
-      </AnimatedContent>
+      <GitHubConnection
+        user={user}
+        repoInfo={repoInfo}
+        targets={targets}
+        secretsList={secretsList}
+        proxyUrl={proxyUrl}
+        onSaveProxyUrl={onSaveProxyUrl}
+        onSaveGeminiKey={onSaveGeminiKey}
+        onOpenChannels={onOpenChannels}
+        onDisconnect={onLogout}
+        onBack={() => setSubView('main')}
+      />
     );
   }
 
@@ -788,7 +629,7 @@ export default function SettingsScreen({
             <ChevronRight className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
           </button>
 
-          {/* GitHub Connection (Hidden) */}
+          {/* GitHub Connection */}
           <button
             type="button"
             onClick={() => setSubView('github')}
@@ -807,7 +648,7 @@ export default function SettingsScreen({
                   GitHub Connection
                 </div>
                 <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Connected (Hidden)
+                  Account, Gemini key aur channel setup
                 </div>
               </div>
             </div>
